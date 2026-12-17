@@ -1,0 +1,12 @@
+
+# --- Crumbcode (managed from the crumbcode repo: infrastructure/host/Caddyfile.crumbcode) ---
+# Appended to the shared Caddyfile in /opt/kana/infra/. It only needs the (common) snippet defined there.
+crumbcodefiji.com, www.crumbcodefiji.com {
+	import common
+	reverse_proxy crumbcode-web:3000
+}
+
+api.crumbcodefiji.com {
+	import common
+	reverse_proxy crumbcode-api:5080
+}

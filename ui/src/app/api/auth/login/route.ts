@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "@/lib/axios";
 import { ApiResponse, User } from "@/types";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -5,8 +6,7 @@ export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
 
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-    console.log("33", apiBaseUrl);
+    const apiBaseUrl = API_BASE_URL;
     const response = await fetch(`${apiBaseUrl}auth/login`, {
       method: "POST",
       headers: {
@@ -15,8 +15,6 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({ email, password }),
       credentials: "include",
     });
-
-    console.log("be1", response);
 
     const data: ApiResponse<User> = await response.json();
     const resp: ApiResponse<User> = {
@@ -29,9 +27,6 @@ export async function POST(req: NextRequest) {
         role: data.data?.role || "",
       },
     } as ApiResponse<User>;
-
-    console.log("be2", data);
-    console.log("be3", resp);
 
     const setCookieHeader = response.headers.get("set-cookie");
     const headers = new Headers();

@@ -6,8 +6,15 @@ const agent = new http.Agent({
   rejectUnauthorized: false,
 });
 
+// Server code (server actions, route handlers) talks to the API over the internal
+// network via API_INTERNAL_URL; the browser uses the public URL.
+export const API_BASE_URL =
+  typeof window === "undefined"
+    ? process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_BASE_URL
+    : process.env.NEXT_PUBLIC_API_BASE_URL;
+
 export const axiosGlobal = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+  baseURL: API_BASE_URL,
   timeout: 100000, // 10 seconds timeout
   withCredentials: true,
 });

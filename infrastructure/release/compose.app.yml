@@ -1,0 +1,41 @@
+name: crumbcode-app
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
+# Shares the host with other apps: every name, alias, port and path here is crumbcode-specific.
+# kana-edge is the shared Caddy network; only the aliases below are visible on it.
+services:
+  crumbcode-api:
+    image: ${ECR_REGISTRY:?ECR_REGISTRY is required}/crumbcode-api:${TAG:?TAG is required}
+    env_file: ./api.env
+    ports:
+      - "127.0.0.1:5180:5080"
+    networks:
+      crumbcode-internal: {}
+      kana-edge:
+        aliases: [crumbcode-api]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *logging
+
+  crumbcode-web:
+    image: ${ECR_REGISTRY:?ECR_REGISTRY is required}/crumbcode-web:${TAG:?TAG is required}
+    env_file: ./web.env
+    ports:
+      - "127.0.0.1:3100:3000"
+    networks:
+      crumbcode-internal: {}
+      kana-edge:
+        aliases: [crumbcode-web]
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  crumbcode-internal:
+    external: true
+  kana-edge:
+    external: true

@@ -102,10 +102,14 @@ namespace CrumbCodeBackend.Controllers
                     Secure = !_env.IsDevelopment(),
                     SameSite = SameSiteMode.None,
                     Expires = DateTime.UtcNow.AddDays(7),
-                    Domain = ".crumbcodefiji.com"
                 };
 
-                Console.WriteLine(cookieOptions);
+                // Optional, e.g. ".crumbcodefiji.com". Unset = host-only cookie.
+                var cookieDomain = _configuration["Cookie:Domain"];
+                if (!string.IsNullOrWhiteSpace(cookieDomain))
+                {
+                    cookieOptions.Domain = cookieDomain;
+                }
 
                 Response.Cookies.Append("token", token, cookieOptions);
 

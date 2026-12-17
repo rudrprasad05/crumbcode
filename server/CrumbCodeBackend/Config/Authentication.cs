@@ -18,8 +18,7 @@ namespace CrumbCodeBackend.Config
     {
         public static void AddAuthentication(this IServiceCollection services, IConfiguration configuration)
         {
-            var frontend = configuration["AllowedHosts"] ?? throw new InvalidOperationException();
-            var allowedOrigins = (Environment.GetEnvironmentVariable("AllowedOrigins") ?? "")
+            var allowedOrigins = (configuration["AllowedOrigins"] ?? "")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
             services.AddCors(c =>
@@ -30,8 +29,7 @@ namespace CrumbCodeBackend.Config
                     .WithOrigins(allowedOrigins!)
                     .AllowAnyHeader()
                     .AllowAnyMethod()
-                    .AllowCredentials()
-                    .SetIsOriginAllowed(_ => true);
+                    .AllowCredentials();
                 });
             });
             services.AddAuthentication(options =>

@@ -35,12 +35,6 @@ builder.Services.AddSingleton<IAmazonS3>(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>().GetSection("AWS_S3");
 
-    Console.WriteLine("=== AWS S3 CONFIG DEBUG ===");
-    Console.WriteLine($"AccessKey: {config["AccessKey"]}...");
-    Console.WriteLine($"BucketName: {config["BucketName"]}");
-    Console.WriteLine($"Region: {config["Region"]}");
-    Console.WriteLine($"ServiceURL: {config["ServiceURL"]}");
-    Console.WriteLine("===========================");
 
     var s3Config = new AmazonS3Config
     {
@@ -100,16 +94,19 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<LoggingMiddleware>();
 app.UseMiddleware<ApiResponseMiddleware>();
 app.MapControllers();
+// Liveness + DB check, used by the deploy script and uptime monitors.
+app.MapGet("/health", async (ApplicationDbContext db) =>
+    await db.Database.CanConnectAsync()
+        ? Results.Ok(new { status = "ok" })
+        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable))
+    .AllowAnonymous();
+
 
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     try
     {
-        var connection = dbContext.Database.GetDbConnection();
-        Console.WriteLine("🔍 Connection string being used:");
-        Console.WriteLine(connection.ConnectionString);
-
         dbContext.Database.OpenConnection(); // Test the connection
         dbContext.Database.CloseConnection();
         Console.WriteLine("Database connection successful.");

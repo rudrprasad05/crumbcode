@@ -3,8 +3,7 @@ import { Media } from "@/types";
 export const HandleMediaDownload = async (media: Partial<Media>) => {
   try {
     const response = await fetch(
-      "http://localhost:5193/api/" +
-        `media/download?fileName=${media.objectKey}`
+      `${process.env.NEXT_PUBLIC_API_BASE_URL}media/download?fileName=${media.objectKey}`
     );
 
     const blob = await response.blob();

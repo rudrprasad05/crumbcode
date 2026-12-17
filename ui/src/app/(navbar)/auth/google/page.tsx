@@ -5,8 +5,7 @@ import React from "react";
 const LoginPage = () => {
   const handleLogin = () => {
     const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
-    window.location.href = `${apiBase}auth/google-login?returnUrl=http://localhost:3000/dashboard`;
-    // window.location.href = `http://localhost:5080/signin-google?returnUrl=http://localhost:3000/dashboard`;
+    window.location.href = `${apiBase}auth/google-login?returnUrl=${window.location.origin}/dashboard`;
   };
 
   return (

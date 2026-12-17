@@ -1,4 +1,4 @@
-.PHONY: frontend-install frontend-dev frontend-build frontend-docker backend-restore backend-build backend-publish backend-docker docker-build check-version tag-api tag-web tag-release
+.PHONY: frontend-install frontend-dev frontend-build frontend-docker backend-restore backend-build backend-publish backend-docker docker-build check-version tag-release
 
 FRONTEND_DIR ?= ui
 BACKEND_DIR ?= server/CrumbCodeBackend
@@ -34,11 +34,7 @@ docker-build: frontend-docker backend-docker
 check-version:
 	@test "$(VERSION)" != "dev" || (echo "Set VERSION=x.y.z"; exit 1)
 
-tag-api: check-version
-	git tag api/v$(VERSION)
-
-tag-web: check-version
-	git tag web/v$(VERSION)
-
+# Pushing the tag builds both images and deploys them (.github/workflows/release.yml).
 tag-release: check-version
 	git tag v$(VERSION)
+	git push origin v$(VERSION)

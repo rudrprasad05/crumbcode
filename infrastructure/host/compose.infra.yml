@@ -1,0 +1,32 @@
+name: crumbcode-infra
+
+# MySQL for crumbcode only. Separate container, volume and network from every other app on the host.
+services:
+  crumbcode-mysql:
+    image: mysql:8.0
+    container_name: crumbcode-mysql
+    env_file: ./infra.env
+    # Small footprint: the host is shared.
+    command: ["--innodb-buffer-pool-size=128M", "--performance-schema=OFF", "--max-connections=50"]
+    volumes:
+      - crumbcode_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks: [crumbcode-internal]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+volumes:
+  crumbcode_mysql:
+
+networks:
+  crumbcode-internal:
+    external: true
