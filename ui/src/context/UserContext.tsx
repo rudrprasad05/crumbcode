@@ -1,11 +1,6 @@
 "use client";
 
-import { axiosGlobal } from "@/lib/axios";
-import { ApiResponse, User } from "@/types";
-import { LoginResponse } from "@/types/schema";
-import { RegisterFormType } from "@/types/zod";
-import { usePathname, useRouter } from "next/navigation";
-import { destroyCookie } from "nookies";
+import { User } from "@/types";
 import {
   createContext,
   ReactNode,
@@ -18,181 +13,54 @@ import { toast } from "sonner";
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string, redirect?: string) => Promise<void>;
-  register: (data: RegisterFormType) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Session lives in an HttpOnly cookie. This context only mirrors "who am I" for the UI;
+// it never holds or stores a token, and the backend decides what the user may do.
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const router = useRouter();
-  const pathname = usePathname();
 
-  // 🔹 Load session from cookies on mount
-
-  const helperHandleRedirectAfterLogin = (tmp: User) => {
-    setUser(tmp);
-    toast.success("Successfully logged in", {
-      description: "Redirecting shortly",
-    });
-
-    router.push("/admin");
-  };
-
-  const login = async (email: string, password: string, redirect?: string) => {
-    setIsLoading(true);
-    let tempUser: User;
+  const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include", // Ensures cookies are sent and received
-        body: JSON.stringify({ email, password }),
-      });
-
-      console.log("d12456", res);
-
-      // Check response status
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
       if (!res.ok) {
-        if (res.status === 422) {
-          router.push("/auth/verify-email");
-          return;
-        }
-        const errorData = await res.json();
-        toast.error("An error occurred", {
-          description: errorData.message || "Invalid credentials",
-        });
+        setUser(null);
         return;
       }
-
-      const resp: ApiResponse<User> = await res.json();
-      const data = resp.data;
-
-      console.log("d123", data);
-      // Validate response data
-      if (!data || !data.token) {
-        toast.error("An error occurred", { description: resp.message });
-        return;
-      }
-
-      tempUser = {
-        id: data.id || "",
-        username: data.username || "",
-        email: data.email || "",
-        token: data.token,
-        role: data.role || "",
-      } as User;
-
-      setUser(tempUser);
-      localStorage.setItem("user", JSON.stringify(tempUser));
-      localStorage.setItem("token", data.token);
-
-      // Handle redirect
-      console.log("1wwwq hit", user);
-
-      helperHandleRedirectAfterLogin(tempUser);
-      //   }
-    } catch (error) {
-      console.error("Login failed:", error);
-      toast.error("Login failed", {
-        description: "Invalid credentials or server error",
-      });
+      const body = await res.json();
+      setUser(body.user as User);
+    } catch {
+      setUser(null);
     } finally {
       setIsLoading(false);
     }
-
-    setIsLoading(false);
-  };
-
-  const register = async (data: RegisterFormType) => {
-    let tempUser: User;
-    try {
-      const res = await axiosGlobal.post<LoginResponse>("/auth/register", {
-        email: data.email,
-        username: data.username,
-        password: data.password,
-      });
-      localStorage.setItem("token", res.data.token);
-      tempUser = {
-        id: res.data.id,
-        username: res.data.username,
-        email: res.data.email,
-        token: res.data.token,
-        role: res.data.role,
-      };
-      setUser(tempUser);
-      localStorage.setItem("user", JSON.stringify(tempUser));
-
-      toast.success("Successfully registered");
-    } catch (error) {
-      console.error("Login failed:", error);
-      throw new Error("Invalid credentials");
-    }
-
-    // helperHandleRedirectAfterLogin(tempUser);
-  };
-
-  // 🔹 Logout function
-  const logout = (unAuth = false) => {
-    destroyCookie(null, "token");
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    setUser(null);
-
-    toast.info("Logging out");
-    router.push("/");
-  };
-
-  const checkAuth = useCallback(async () => {
-    const token = localStorage.getItem("token");
-    const isAdmin = pathname.includes("admin");
-    let tempUser: User = JSON.parse(localStorage.getItem("user") ?? "");
-
-    if (tempUser) {
-      setUser(tempUser);
-      return;
-    }
-
-    if (isAdmin)
-      try {
-        const res = await axiosGlobal.get<LoginResponse>("/auth/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        tempUser = {
-          id: res.data.id,
-          username: res.data.username,
-          email: res.data.email,
-          token: res.data.token,
-          role: res.data.role,
-        };
-      } catch (error) {}
-  }, [pathname]);
+  }, []);
 
   useEffect(() => {
-    checkAuth();
-  }, [pathname, router, checkAuth]);
+    refresh();
+  }, [refresh]);
+
+  const logout = async () => {
+    // The server clears the cookies and returns Authentik's end-session URL.
+    const res = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    const body = res ? await res.json().catch(() => null) : null;
+    setUser(null);
+    toast.info("Logged out");
+    window.location.href = body?.redirectTo ?? "/";
+  };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        login,
-        logout,
-        isLoading,
-        register,
-      }}
-    >
+    <AuthContext.Provider value={{ user, logout, isLoading }}>
       {children}
     </AuthContext.Provider>
   );
 };
 
-// Hook to use cake context
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {

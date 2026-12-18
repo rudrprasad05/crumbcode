@@ -88,18 +88,17 @@ Standard tier. The name after the prefix is the env var name. SSM rejects empty 
 | Key | Type | Example |
 | --- | --- | --- |
 | `ConnectionStrings__DefaultConnection` | SecureString | `server=crumbcode-mysql;port=3306;database=crumbcode;user=crumbcode;password=<MYSQL_PASSWORD>;AllowPublicKeyRetrieval=True;SslMode=None;Connection Timeout=60;Default Command Timeout=300;` |
-| `JWT__SigningKey` | SecureString | long random string (>= 32 chars) |
-| `JWT__Issuer` | String | `https://api.crumbcodefiji.com` |
-| `JWT__Audience` | String | `https://crumbcodefiji.com` |
+| `OIDC__Authority` | String | `https://auth.procyonfiji.com/application/o/crumbcode/` (Authentik provider issuer URL, with trailing slash) |
+| `OIDC__ClientId` | String | client ID of the Authentik provider. Tokens must have this as `aud` |
+| `OIDC__RequiredGroup` | String | `crumbcode-admins`. Only tokens whose `groups` claim has this group get the Admin role |
 | `AllowedHosts` | String | `*` (Caddy is the edge) or `crumbcodefiji.com;api.crumbcodefiji.com` |
 | `AllowedOrigins` | String | `https://crumbcodefiji.com,https://www.crumbcodefiji.com` (comma separated; CORS allowlist, credentials on) |
-| `AWS_S3__AccessKey` | SecureString | media bucket key |
+| `AWS_S3__AccessKey` | SecureString | optional. Leave out (with SecretKey) to use the EC2 instance role instead |
 | `AWS_S3__SecretKey` | SecureString | |
 | `AWS_S3__BucketName` | String | `mctechfiji` |
 | `AWS_S3__FolderName` | String | `crumbcode` |
 | `AWS_S3__Region` | String | `us-east-1` |
-| `AWS_S3__ServiceURL` | String | `https://s3.us-east-1.amazonaws.com` |
-| `Cookie__Domain` | String | optional, `.crumbcodefiji.com`. Leave out for a host-only cookie |
+| `AWS_S3__ServiceURL` | String | optional. Leave out on real AWS (region is used). Only for S3-compatible stores |
 
 `/crumbcode/prod/web/` (frontend):
 
@@ -107,6 +106,10 @@ Standard tier. The name after the prefix is the env var name. SSM rejects empty 
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_BASE_URL` | String | `https://api.crumbcodefiji.com/api/` (what the browser uses; keep the trailing slash) |
 | `API_INTERNAL_URL` | String | `http://crumbcode-api:5080/api/` (what Next server code uses, over the Docker network; keep the trailing slash) |
+| `APP_URL` | String | `https://crumbcodefiji.com` (public origin; builds the SSO redirect URI `APP_URL/api/auth/callback`) |
+| `OIDC_ISSUER` | String | same value as `OIDC__Authority` |
+| `OIDC_CLIENT_ID` | String | same value as `OIDC__ClientId` |
+| `OIDC_CLIENT_SECRET` | SecureString | client secret of the Authentik provider |
 
 The `ConnectionStrings__DefaultConnection` host must stay `crumbcode-mysql`.
 
@@ -146,7 +149,17 @@ Approve the `production` environment when prompted. Check `https://api.crumbcode
 - Deploys briefly stop crumbcode (not the other app) while migrations run.
 
 ## 12. How the browser, Next and the API talk
-- Browser to Next: `https://crumbcodefiji.com`. Login posts to Next's `/api/auth/login`, which calls the API over `API_INTERNAL_URL` and forwards the `token` cookie to the browser.
+- Browser to Next: `https://crumbcodefiji.com`. Sign-in is SSO: `/api/auth/login` redirects to Authentik (authorization code + PKCE), `/api/auth/callback` exchanges the code and stores the tokens in HttpOnly cookies on the Next origin. `/api/auth/refresh` renews the access token silently.
 - Next server actions call the API over `API_INTERNAL_URL` (Docker network) with `Authorization: Bearer <token>`.
-- Browser code that calls the API directly (Google login redirect, media download) uses `NEXT_PUBLIC_API_BASE_URL`; the API's CORS allows only `AllowedOrigins`.
+- Browser code that calls the API directly (media download) uses `NEXT_PUBLIC_API_BASE_URL`; the API's CORS allows only `AllowedOrigins`.
 - `NEXT_PUBLIC_API_BASE_URL` is baked into the image as a placeholder and swapped at container start, so one image works for any environment.
+
+
+## 13. Authentik setup (the only admin login)
+There are no local accounts. Whoever can sign in to Authentik **and** is in the group below is the admin.
+1. Directory → Groups → create `crumbcode-admins`; add only the admin user.
+2. Applications → Providers → create an **OAuth2/OpenID Provider**: client type Confidential, signing key = an RSA certificate (RS256), redirect URI (strict) `https://crumbcodefiji.com/api/auth/callback`, post-logout redirect URI `https://crumbcodefiji.com/`, scopes `openid`, `email`, `profile`, `offline_access`, access token validity 30 to 60 minutes, refresh token validity as long as you want a session to last.
+3. Make sure the `profile` scope mapping returns `groups` (the default "authentik default OAuth Mapping: OpenID 'profile'" does). Decode an access token once to confirm `groups` and `aud` (= client ID) are present.
+4. Applications → create application slug `crumbcode` using that provider. Open its **Policy / Group / User Bindings** tab, bind the group `crumbcode-admins`, and keep "Enforce policy" on. Users outside the group cannot even start a login.
+5. Copy the client ID and secret into the SSM parameters above (`OIDC__ClientId`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`).
+Defense in depth: the API independently checks signature, issuer, audience, lifetime and the `groups` claim, so a token for another Authentik app or a user outside the group gets 401 or 403.

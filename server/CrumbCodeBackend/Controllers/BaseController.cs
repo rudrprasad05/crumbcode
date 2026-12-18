@@ -11,14 +11,12 @@ namespace CrumbCodeBackend.Controllers
     public abstract class BaseController : ControllerBase
     {
         protected readonly IConfiguration _configuration;
-        protected readonly ITokenService _tokenService;
 
-        public BaseController(IConfiguration configuration, ITokenService tokenService)
+        public BaseController(IConfiguration configuration)
         {
             _configuration = configuration;
-            _tokenService = tokenService;
         }
-        protected string? UserId => HttpContext.Items["UserId"]?.ToString();
+        
 
         [HttpDelete("{uuid}")]
         public virtual Task<IActionResult> SafeDelete([FromRoute] string uuid)

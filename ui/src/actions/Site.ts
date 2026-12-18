@@ -39,35 +39,27 @@ export async function GetAllSocialMediaSite(
   }
 }
 
-export async function GetStorageUsed(
-  query?: QueryObject,
-): Promise<ApiResponse<number>> {
-  const params = buildMediaQueryParams(query);
-
+export async function GetStorageUsed(): Promise<ApiResponse<number>> {
+  const token = await GetToken();
   try {
-    const res = await axiosGlobal.get<ApiResponse<number>>(
-      `/site/get-storage-used?${params}`,
-    );
-
+    const res = await axiosGlobal.get<ApiResponse<number>>(`/media/sum`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     return res.data;
-  } catch (error) {
-    const tmp: ApiResponse<number> = {
+  } catch {
+    return {
       success: false,
       statusCode: 400,
-      timestamp: Date.now().toLocaleString(),
+      timestamp: new Date().toISOString(),
       data: 0,
     };
-    return tmp;
   }
 }
 
 export async function GetMediaSite(
   query?: QueryObject,
 ): Promise<ApiResponse<Media[]>> {
-  const token = await GetToken();
   const params = buildMediaQueryParams(query);
-
-  console.log(query);
 
   const res = await axiosGlobal.get<ApiResponse<Media[]>>(
     `/site/get-all-media?${params}`,

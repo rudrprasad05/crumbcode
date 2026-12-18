@@ -22,10 +22,8 @@ import {
 import { optional, z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
-import { useAuth } from "@/context/UserContext";
+import { useState } from "react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
 import { ContactMessageTypes } from "@/types";
 import { CreateMessage } from "@/actions/ContactMessage";
 import {
@@ -41,14 +39,12 @@ const contactSchema = z.object({
   email: z.string().email("Invalid email"),
   message: z.string().min(2, "Minumum Message of 2 characters is required"),
   type: z.nativeEnum(ContactMessageTypes),
-  userId: z.string().optional(),
+  website: z.string().optional(), // honeypot, hidden from people
 });
 
 export type ContactFormValues = z.infer<typeof contactSchema>;
 
 export default function ContactForm() {
-  const { user } = useAuth();
-  const router = useRouter();
   const [isMessageSent, setIsMessageSent] = useState(false);
 
   const form = useForm<ContactFormValues>({
@@ -58,46 +54,22 @@ export default function ContactForm() {
       email: "",
       message: "",
       type: ContactMessageTypes.INFO,
-      userId: user?.id,
+      website: "",
     },
   });
 
-  useEffect(() => {
-    const ls = localStorage.getItem("contact-form");
-    if (!ls) return;
-
-    try {
-      const parsed = JSON.parse(ls);
-      form.reset({
-        name: parsed.name || "",
-        email: parsed.email || "",
-        message: parsed.message || "",
-        type: parsed.type || ContactMessageTypes.INFO,
-      });
-    } catch (err) {
-      console.error("Error parsing form data from localStorage", err);
-    }
-  }, [form]);
-
   const onSubmit = async (data: ContactFormValues) => {
-    if (!user) {
-      toast.error("Please login to continue");
-      localStorage.setItem("contact-form", JSON.stringify(data));
-      router.push(`/auth/login?redirect=contact`);
-      return;
-    }
-
-    setIsMessageSent(true);
-
     try {
-      data.userId = user.id;
-      await CreateMessage(data);
+      const res = await CreateMessage(data);
+      if (!res?.success) throw new Error("failed");
+      setIsMessageSent(true);
       toast.success("Message Sent");
-    } catch (error) {
-      setIsMessageSent(false);
+      form.reset();
+    } catch {
+      toast.error("Could not send your message", {
+        description: "Please try again in a few minutes.",
+      });
     }
-
-    form.reset();
   };
 
   if (isMessageSent) {
@@ -113,7 +85,7 @@ export default function ContactForm() {
               folder
             </CardDescription>
             <CardDescription>
-              You can also contact us through mobile on 999999
+              You can also reach us through our social channels below.
             </CardDescription>
           </CardContent>
         </Card>
@@ -127,6 +99,14 @@ export default function ContactForm() {
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4 max-w-xl mx-auto"
       >
+        <input
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="hidden"
+          {...form.register("website")}
+        />
         <FormField
           control={form.control}
           name="name"

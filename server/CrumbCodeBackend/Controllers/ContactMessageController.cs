@@ -9,7 +9,8 @@ using CrumbCodeBackend.Mappers;
 using CrumbCodeBackend.Models;
 using CrumbCodeBackend.Models.Requests;
 using CrumbCodeBackend.Models.Response;
-using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using static CrumbCodeBackend.Models.Requests.CakeRequestObject;
 using static CrumbCodeBackend.Models.Requests.ContactMessageRequest;
@@ -26,9 +27,8 @@ namespace CrumbCodeBackend.Controllers
 
         public ContactMessageController(
             IContactMessageRepository contactMessage,
-            IConfiguration configuration,
-            ITokenService tokenService
-        ) : base(configuration, tokenService)
+            IConfiguration configuration
+        ) : base(configuration)
         {
             _contactMessage = contactMessage;
         }
@@ -66,11 +66,16 @@ namespace CrumbCodeBackend.Controllers
 
         }
 
+        /// <summary>Public contact form. Anonymous, rate limited, honeypot-protected.</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting("contact")]
         [HttpPost("upsert")]
-        [ProducesResponseType(typeof(CreateNewCakeResponse), 200)]
-
         public async Task<IActionResult> UpsertAsync([FromBody] NewContactMessageRequest request)
         {
+            // Bots fill the hidden field. Pretend success so they do not adapt.
+            if (!string.IsNullOrWhiteSpace(request.Website))
+                return Ok(ApiResponse<string>.Ok("ok"));
+
             var cake = request.FromNewRequestToModel();
             var model = await _contactMessage.CreateAsync(cake);
 

@@ -4,26 +4,20 @@ import { ContactFormValues } from "@/components/home/contact-form";
 import { axiosGlobal } from "@/lib/axios";
 import { buildMediaQueryParams } from "@/lib/params";
 import { ApiResponse, QueryObject, ContactMessage } from "@/types";
+import { headers } from "next/headers";
 import { GetToken } from "./User";
 
 export async function CreateMessage(
   data: ContactFormValues,
 ): Promise<ApiResponse<ContactMessage>> {
-  const token = await GetToken();
-
-  try {
-    const res = await axiosGlobal.post<ApiResponse<ContactMessage>>(
-      `/contact/upsert`,
-      data,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    return res.data;
-  } catch (error) {
-    console.dir(error);
-    return {} as any;
-  }
+  // Public endpoint: no session needed. Forward the visitor IP so rate limiting is per visitor.
+  const h = await headers();
+  const res = await axiosGlobal.post<ApiResponse<ContactMessage>>(
+    `/contact/upsert`,
+    data,
+    { headers: { "X-Forwarded-For": h.get("x-forwarded-for") ?? "" } },
+  );
+  return res.data;
 }
 
 export async function GetAllContactMessages(

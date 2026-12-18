@@ -10,11 +10,13 @@ namespace CrumbCodeBackend.Middleware
     {
         private readonly RequestDelegate _next;
         private readonly ILogger<ApiResponseMiddleware> _logger;
+        private readonly bool _isDev;
 
-        public ApiResponseMiddleware(RequestDelegate next, ILogger<ApiResponseMiddleware> logger)
+        public ApiResponseMiddleware(RequestDelegate next, ILogger<ApiResponseMiddleware> logger, IHostEnvironment env)
         {
             _next = next;
             _logger = logger;
+            _isDev = env.IsDevelopment();
         }
 
         public async Task Invoke(HttpContext context)
@@ -42,9 +44,9 @@ namespace CrumbCodeBackend.Middleware
                     {
                         1452 => "Foreign key constraint failed",
                         1062 => "Duplicate entry",
-                        _ => sqlEx.Message
+                        _ => _isDev ? sqlEx.Message : "Database error"
                     },
-                    _ => dbEx.Message
+                    _ => _isDev ? dbEx.Message : "Database error"
                 };
 
                 await WriteErrorResponse(context, 400, "Database error", new List<string> { message });
@@ -52,7 +54,7 @@ namespace CrumbCodeBackend.Middleware
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unhandled exception");
-                await WriteErrorResponse(context, 500, "Internal Server Error", new List<string> { ex.Message });
+                await WriteErrorResponse(context, 500, "Internal Server Error", _isDev ? new List<string> { ex.Message } : null);
             }
         }
 
@@ -90,6 +92,7 @@ namespace CrumbCodeBackend.Middleware
                 403 => "Forbidden",
                 404 => "Not Found",
                 409 => "Conflict",
+                429 => "Too Many Requests",
                 422 => "Unprocessable Entity",
                 500 => "Internal Server Error",
                 _ => "Error"

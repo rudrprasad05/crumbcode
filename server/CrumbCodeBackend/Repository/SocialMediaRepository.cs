@@ -65,6 +65,8 @@ namespace CrumbCodeBackend.Repository
         public async Task<ApiResponse<List<SocialMediaDto>>> GetAllAsync(CakeQueryObject queryObject)
         {
             var query = _context.SocialMedias.AsQueryable();
+            if (queryObject.IsDeleted.HasValue)
+                query = query.Where(s => s.IsDeleted == queryObject.IsDeleted.Value);
             var skip = (queryObject.PageNumber - 1) * queryObject.PageSize;
 
             var res = await query

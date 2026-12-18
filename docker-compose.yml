@@ -42,16 +42,45 @@ services:
       Frontend__Url: ${Frontend__Url:-http://localhost:3000}
       AllowedHosts: ${AllowedHosts:-*}
       AllowedOrigins: ${AllowedOrigins:-http://localhost:3000}
-      JWT__Issuer: ${JWT__Issuer:-http://backend:5080}
-      JWT__Audience: ${JWT__Audience:-http://frontend:3000}
-      JWT__SigningKey: ${JWT_SIGNING_KEY}
-      AWS_S3__AccessKey: ${AWS_S3__AccessKey}
-      AWS_S3__SecretKey: ${AWS_S3__SecretKey}
-      AWS_S3__BucketName: ${AWS_S3__BucketName}
-      AWS_S3__FolderName: ${AWS_S3__FolderName}
-      AWS_S3__Region: ${AWS_S3__Region}
-      AWS_S3__ServiceURL: ${AWS_S3__ServiceURL}
+      OIDC__Authority: ${OIDC_AUTHORITY:-https://auth.procyonfiji.com/application/o/crumbcode/}
+      OIDC__ClientId: ${OIDC_CLIENT_ID}
+      OIDC__RequiredGroup: ${OIDC_REQUIRED_GROUP:-crumbcode-admins}
+      AWS_S3__AccessKey: ${AWS_S3__AccessKey:-minioadmin}
+      AWS_S3__SecretKey: ${AWS_S3__SecretKey:-minioadmin}
+      AWS_S3__BucketName: ${AWS_S3__BucketName:-crumbcode-dev}
+      AWS_S3__FolderName: ${AWS_S3__FolderName:-crumbcode}
+      AWS_S3__Region: ${AWS_S3__Region:-us-east-1}
+      AWS_S3__ServiceURL: ${AWS_S3__ServiceURL:-http://minio:9000}
+      AWS_S3__PublicServiceURL: ${AWS_S3__PublicServiceURL:-http://localhost:9000}
     command: ["dotnet", "CrumbCodeBackend.dll", "--migrate"]
+    restart: "no"
+    networks:
+      - crumbcode_network
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${AWS_S3__AccessKey:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${AWS_S3__SecretKey:-minioadmin}
+    volumes:
+      - crumbcode_minio:/data
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    restart: unless-stopped
+    networks:
+      - crumbcode_network
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 ${AWS_S3__AccessKey:-minioadmin} ${AWS_S3__SecretKey:-minioadmin}; do sleep 1; done;
+      mc mb --ignore-existing local/${AWS_S3__BucketName:-crumbcode-dev};
+      exit 0;"
     restart: "no"
     networks:
       - crumbcode_network
@@ -64,6 +93,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:5080
@@ -72,17 +103,18 @@ services:
       Frontend__Url: ${Frontend__Url:-http://localhost:3000}
       AllowedHosts: ${AllowedHosts:-*}
       AllowedOrigins: ${AllowedOrigins:-http://localhost:3000}
-      JWT__Issuer: ${JWT__Issuer:-http://backend:5080}
-      JWT__Audience: ${JWT__Audience:-http://frontend:3000}
-      JWT__SigningKey: ${JWT_SIGNING_KEY}
-      AWS_S3__AccessKey: ${AWS_S3__AccessKey}
-      AWS_S3__SecretKey: ${AWS_S3__SecretKey}
-      AWS_S3__BucketName: ${AWS_S3__BucketName}
-      AWS_S3__FolderName: ${AWS_S3__FolderName}
-      AWS_S3__Region: ${AWS_S3__Region}
-      AWS_S3__ServiceURL: ${AWS_S3__ServiceURL}
+      OIDC__Authority: ${OIDC_AUTHORITY:-https://auth.procyonfiji.com/application/o/crumbcode/}
+      OIDC__ClientId: ${OIDC_CLIENT_ID}
+      OIDC__RequiredGroup: ${OIDC_REQUIRED_GROUP:-crumbcode-admins}
+      AWS_S3__AccessKey: ${AWS_S3__AccessKey:-minioadmin}
+      AWS_S3__SecretKey: ${AWS_S3__SecretKey:-minioadmin}
+      AWS_S3__BucketName: ${AWS_S3__BucketName:-crumbcode-dev}
+      AWS_S3__FolderName: ${AWS_S3__FolderName:-crumbcode}
+      AWS_S3__Region: ${AWS_S3__Region:-us-east-1}
+      AWS_S3__ServiceURL: ${AWS_S3__ServiceURL:-http://minio:9000}
+      AWS_S3__PublicServiceURL: ${AWS_S3__PublicServiceURL:-http://localhost:9000}
     ports:
-      - "${BACKEND_PORT:-5080}:5080"
+      - "127.0.0.1:${BACKEND_PORT:-5080}:5080"
     restart: unless-stopped
     networks:
       - crumbcode_network
@@ -98,6 +130,11 @@ services:
       - backend
     environment:
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:5080/api/}
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://backend:5080/api/}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      OIDC_ISSUER: ${OIDC_AUTHORITY:-https://auth.procyonfiji.com/application/o/crumbcode/}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     restart: unless-stopped
@@ -106,6 +143,7 @@ services:
 
 volumes:
   crumbcode_data:
+  crumbcode_minio:
 
 networks:
   crumbcode_network:

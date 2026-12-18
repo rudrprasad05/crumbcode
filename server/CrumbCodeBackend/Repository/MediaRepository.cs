@@ -11,6 +11,7 @@ using CrumbCodeBackend.Models.Requests;
 using CrumbCodeBackend.Models.Response;
 using CrumbCodeBackend.DTO;
 using CrumbCodeBackend.Mappers;
+using CrumbCodeBackend.Service;
 
 namespace CrumbCodeBackend.Repository
 {
@@ -19,7 +20,6 @@ namespace CrumbCodeBackend.Repository
         private readonly ApplicationDbContext _context;
         private readonly IAmazonS3Service _amazonS3Service;
         private readonly INotificationService _notificationService;
-        private readonly IMediaMapper _mediaMapper;
 
 
         public MediaRepository(INotificationService notificationService, ApplicationDbContext context, IAmazonS3Service amazonS3Service)
@@ -31,7 +31,6 @@ namespace CrumbCodeBackend.Repository
         }
         public async Task<ApiResponse<double>> SumStorage()
         {
-            var sizes = await _context.Medias.Select(m => m.SizeInBytes).ToListAsync();
             var data = await _context.Medias.SumAsync(m => m.SizeInBytes);
 
             return new ApiResponse<double>
@@ -45,53 +44,38 @@ namespace CrumbCodeBackend.Repository
 
         public async Task<ApiResponse<MediaDto>> CreateAsync(Media media, IFormFile? file)
         {
-            if (file == null || media == null) return ApiResponse<MediaDto>.Fail(message: "media null");
+            if (file == null || media == null) return ApiResponse<MediaDto>.Fail(message: "file is required");
 
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            var check = await UploadValidator.ValidateImageAsync(file);
+            if (!check.Ok) return ApiResponse<MediaDto>.Fail(message: check.Error);
 
-            var guid = Guid.NewGuid();
-            var fileExtension = Path.GetExtension(file.FileName);
+            var objectKey = await _amazonS3Service.UploadFileAsync(file, check.ContentType, check.Extension);
+
+            var newMedia = new Media
+            {
+                AltText = media.AltText,
+                ObjectKey = objectKey,
+                UUID = Guid.NewGuid().ToString(),
+                ContentType = check.ContentType,
+                FileName = media.FileName,
+                SizeInBytes = file.Length,
+                ShowInGallery = media.ShowInGallery,
+            };
 
             try
             {
-                var fileUrl = await _amazonS3Service.UploadFileAsync(file);
-                using var stream = file.OpenReadStream();
-
-                if (string.IsNullOrWhiteSpace(fileUrl))
-                {
-                    return ApiResponse<MediaDto>.Fail(message: "S3 upload failed");
-                }
-
-                var newMedia = new Media
-                {
-                    AltText = media.AltText,
-                    ObjectKey = fileUrl,
-                    UUID = guid.ToString(),
-                    ContentType = media.ContentType,
-                    FileName = media.FileName,
-                    SizeInBytes = media.SizeInBytes,
-                    ShowInGallery = media.ShowInGallery,
-                };
-
-                if (newMedia == null)
-                {
-                    return ApiResponse<MediaDto>.Fail();
-                }
-
                 await _context.Medias.AddAsync(newMedia);
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-
-                // var dto = await _mediaMapper.ToDtoAsync(newMedia);
-
-                return ApiResponse<MediaDto>.Ok(data: new MediaDto());
             }
-            catch (Exception)
+            catch
             {
-                await transaction.RollbackAsync();
+                // Do not leave an orphan in the bucket if the row was not saved.
+                await _amazonS3Service.DeleteFileAsync(objectKey);
                 throw;
             }
 
+            var url = await _amazonS3Service.GetImageSignedUrl(objectKey);
+            return ApiResponse<MediaDto>.Ok(data: newMedia.FromModelToDTO(url));
         }
 
         public async Task<ApiResponse<List<Media>>> GetAll(CakeQueryObject queryObject)
@@ -159,29 +143,26 @@ namespace CrumbCodeBackend.Repository
             }
             ;
 
+            string? oldKey = null;
             if (file != null)
             {
-                var newMediaObjectKey = Guid.NewGuid().ToString();
-                var fileUrl = await _amazonS3Service.UploadFileAsync(file);
-                if (fileUrl == null)
-                {
-                    return new ApiResponse<MediaDto>
-                    {
-                        Success = false,
-                        StatusCode = 400,
-                        Message = "file url not provided"
-                    };
-                }
+                var check = await UploadValidator.ValidateImageAsync(file);
+                if (!check.Ok) return ApiResponse<MediaDto>.Fail(message: check.Error);
 
-                existingMedia.Url = fileUrl;
-                existingMedia.ObjectKey = "crumbcode/" + newMediaObjectKey + "." + fileUrl.Split(".").Last();
+                var newKey = await _amazonS3Service.UploadFileAsync(file, check.ContentType, check.Extension);
+                oldKey = existingMedia.ObjectKey;
+                existingMedia.ObjectKey = newKey;
+                existingMedia.ContentType = check.ContentType;
+                existingMedia.SizeInBytes = file.Length;
             }
 
             existingMedia.AltText = media.AltText;
             existingMedia.FileName = media.FileName;
             existingMedia.ShowInGallery = media.ShowInGallery;
 
+            existingMedia.UpdatedOn = DateTime.UtcNow;
             await _context.SaveChangesAsync();
+            if (oldKey != null) await _amazonS3Service.DeleteFileAsync(oldKey);
             await _notificationService.CreateNotificationAsync(
                 title: "Media Updated",
                 message: "The media " + existingMedia.FileName + " was updated",
@@ -194,7 +175,7 @@ namespace CrumbCodeBackend.Repository
                 Success = true,
                 StatusCode = 200,
                 Message = "ok",
-                Data = existingMedia.FromModelToDTO()
+                Data = existingMedia.FromModelToDTO(await _amazonS3Service.GetImageSignedUrl(existingMedia.ObjectKey))
             };
         }
         public async Task<ApiResponse<MediaDto>> GetOne(string uuid)

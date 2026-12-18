@@ -1,11 +1,11 @@
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authorization.Policy;
 using System.Text.Json;
 using CrumbCodeBackend.Models.Response;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
 
 public class CustomAuthorizationMiddlewareResultHandler : IAuthorizationMiddlewareResultHandler
 {
-    private readonly AuthorizationMiddlewareResultHandler defaultHandler = new();
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task HandleAsync(
         RequestDelegate next,
@@ -19,19 +19,20 @@ public class CustomAuthorizationMiddlewareResultHandler : IAuthorizationMiddlewa
             return;
         }
 
-        // Set status code and response content type
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        var forbidden = authorizeResult.Forbidden && context.User.Identity?.IsAuthenticated == true;
+        var status = forbidden ? StatusCodes.Status403Forbidden : StatusCodes.Status401Unauthorized;
+
+        context.Response.StatusCode = status;
         context.Response.ContentType = "application/json";
 
         var response = new ApiResponse<string>
         {
             Success = false,
-            StatusCode = 401,
-            Message = "Unauthorized",
-            Errors = new List<string> { "Authentication is required to access this resource." }
+            StatusCode = status,
+            Message = forbidden ? "Forbidden" : "Unauthorized",
+            TraceId = context.TraceIdentifier,
         };
 
-        var json = JsonSerializer.Serialize(response);
-        await context.Response.WriteAsync(json);
+        await context.Response.WriteAsync(JsonSerializer.Serialize(response, Json));
     }
 }

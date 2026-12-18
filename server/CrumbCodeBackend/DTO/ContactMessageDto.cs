@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using CrumbCodeBackend.Migrations;
 using CrumbCodeBackend.Models;
 
 namespace CrumbCodeBackend.DTO
@@ -14,7 +13,7 @@ namespace CrumbCodeBackend.DTO
         public DateTime CreatedOn { get; set; } = DateTime.Now;
         public DateTime UpdatedOn {get; set;} = DateTime.Now;
         public bool IsDeleted { get; set; }
-        public UserDto User { get; set; } = null!;
+        public UserDto? User { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Message { get; set; } = string.Empty;

@@ -39,9 +39,9 @@ services:
       Frontend__Url: ${Frontend__Url:-http://localhost:3000}
       AllowedHosts: ${AllowedHosts:-*}
       AllowedOrigins: ${AllowedOrigins:-http://localhost:3000}
-      JWT__Issuer: ${JWT__Issuer:-http://backend:5080}
-      JWT__Audience: ${JWT__Audience:-http://frontend:3000}
-      JWT__SigningKey: ${JWT_SIGNING_KEY}
+      OIDC__Authority: ${OIDC_AUTHORITY:-https://auth.procyonfiji.com/application/o/crumbcode/}
+      OIDC__ClientId: ${OIDC_CLIENT_ID}
+      OIDC__RequiredGroup: ${OIDC_REQUIRED_GROUP:-crumbcode-admins}
       AWS_S3__AccessKey: ${AWS_S3__AccessKey}
       AWS_S3__SecretKey: ${AWS_S3__SecretKey}
       AWS_S3__BucketName: ${AWS_S3__BucketName}
@@ -66,9 +66,9 @@ services:
       Frontend__Url: ${Frontend__Url:-http://localhost:3000}
       AllowedHosts: ${AllowedHosts:-*}
       AllowedOrigins: ${AllowedOrigins:-http://localhost:3000}
-      JWT__Issuer: ${JWT__Issuer:-http://backend:5080}
-      JWT__Audience: ${JWT__Audience:-http://frontend:3000}
-      JWT__SigningKey: ${JWT_SIGNING_KEY}
+      OIDC__Authority: ${OIDC_AUTHORITY:-https://auth.procyonfiji.com/application/o/crumbcode/}
+      OIDC__ClientId: ${OIDC_CLIENT_ID}
+      OIDC__RequiredGroup: ${OIDC_REQUIRED_GROUP:-crumbcode-admins}
       AWS_S3__AccessKey: ${AWS_S3__AccessKey}
       AWS_S3__SecretKey: ${AWS_S3__SecretKey}
       AWS_S3__BucketName: ${AWS_S3__BucketName}

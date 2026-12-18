@@ -16,7 +16,6 @@ namespace CrumbCodeBackend.Mappers
             return new ContactMessage
             {
                 Name = request.Name,
-                UserId = request.UserId,
                 Email = request.Email,
                 Message = request.Message,
                 Type = request.Type,
@@ -34,7 +33,7 @@ namespace CrumbCodeBackend.Mappers
                 UUID = data.UUID,
                 CreatedOn = data.CreatedOn,
                 UpdatedOn = data.UpdatedOn,
-                User = data.User.FromModelToDto(),
+                User = data.User?.FromModelToDto(),
                 Name = data.Name,
                 Email = data.Email,
                 Message = data.Message,

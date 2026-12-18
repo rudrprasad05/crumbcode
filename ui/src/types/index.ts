@@ -106,7 +106,6 @@ export interface User {
   username: string;
   id: string;
   email: string;
-  token: string;
   role: "Admin" | "User";
 }
 

@@ -24,9 +24,8 @@ namespace CrumbCodeBackend.Controllers
 
         public MediaController(IMediaRepository mediaRepository,
             IAmazonS3Service amazonS3Service,
-            IConfiguration configuration,
-            ITokenService tokenService
-        ) : base(configuration, tokenService)
+            IConfiguration configuration
+        ) : base(configuration)
         {
             _mediaRepository = mediaRepository;
             _amazonS3Service = amazonS3Service;
@@ -35,8 +34,8 @@ namespace CrumbCodeBackend.Controllers
         [HttpPost("upsert")]
         public async Task<IActionResult> UpsertAsync(
             [FromQuery] string? uuid,
-            [FromForm] string AltText,
-            [FromForm] string FileName,
+            [FromForm, System.ComponentModel.DataAnnotations.StringLength(500)] string AltText,
+            [FromForm, System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(255)] string FileName,
             [FromForm] bool ShowInGallery,
             IFormFile? File)
         {
@@ -47,12 +46,6 @@ namespace CrumbCodeBackend.Controllers
                 FileName = FileName,
                 ShowInGallery = ShowInGallery,
             };
-
-            if (File != null)
-            {
-                req.SizeInBytes = File.Length;
-                req.ContentType = File.ContentType;
-            }
 
             var exists = await _mediaRepository.Exists(uuid ?? "");
             var model = new ApiResponse<MediaDto>();
@@ -122,32 +115,18 @@ namespace CrumbCodeBackend.Controllers
         }
 
         [HttpGet("download")]
-        public async Task<IActionResult> DownloadFile([FromQuery] string objKey)
+        public async Task<IActionResult> DownloadFile([FromQuery] string uuid)
         {
-            try
-            {
-                var fileStream = await _amazonS3Service.GetObjectAsync(objKey);
+            // Only objects that belong to a Media row can be fetched; the key is never taken from the client.
+            var media = await _mediaRepository.Exists(uuid);
+            if (media == null || string.IsNullOrEmpty(media.ObjectKey)) return NotFound();
 
-                if (fileStream == null)
-                {
-                    return BadRequest("File not found or error retrieving file.");
-                }
+            var obj = await _amazonS3Service.GetObjectAsync(media.ObjectKey);
+            if (obj == null) return NotFound();
 
-                using var responseStream = fileStream.ResponseStream;
-                using var memoryStream = new MemoryStream();
-                await responseStream.CopyToAsync(memoryStream);
-
-                var contentType = fileStream.Headers["Content-Type"];
-                return File(memoryStream.ToArray(), contentType, objKey);
-            }
-            catch (AmazonS3Exception ex)
-            {
-                return BadRequest($"S3 error: {ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Server error: {ex.Message}");
-            }
+            var ext = Path.GetExtension(media.ObjectKey);
+            var name = Path.GetFileNameWithoutExtension(media.FileName);
+            return File(obj.ResponseStream, obj.Headers.ContentType ?? media.ContentType, (string.IsNullOrWhiteSpace(name) ? "download" : name) + ext);
         }
     }
 }

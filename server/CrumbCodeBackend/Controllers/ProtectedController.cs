@@ -1,25 +1,19 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using CrumbCodeBackend.Config;
 using CrumbCodeBackend.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CrumbCodeBackend.Controllers
 {
-    // [Authorize(Roles = "Admin")]
+    /// <summary>Everything deriving from this requires an authenticated Admin.</summary>
+    [Authorize(Roles = AppRoles.Admin)]
     [ApiController]
-    [Route("[controller]")]
-    public class ProtectedController : BaseController
+    public abstract class ProtectedController : BaseController
     {
-        public ProtectedController(
-            IConfiguration configuration,
-            ITokenService tokenService
-        ) : base(configuration, tokenService)
+        protected ProtectedController(
+            IConfiguration configuration
+        ) : base(configuration)
         {
-
         }
-
     }
 }

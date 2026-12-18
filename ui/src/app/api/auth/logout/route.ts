@@ -1,62 +1,23 @@
-import { axiosGlobal } from "@/lib/axios";
-import { ApiResponse } from "@/types";
-
+import { COOKIE, clearSession, discovery, oidcConfig } from "@/lib/oidc";
 import { NextRequest, NextResponse } from "next/server";
 
+// Clears the local session and tells the browser where Authentik's end-session page is,
+// so "log out" also ends the SSO session instead of logging straight back in.
 export async function POST(req: NextRequest) {
+  let redirectTo = "/";
   try {
-    const cookieHeader = req.headers.get("cookie") ?? "";
-    const tokenMatch = cookieHeader.match(/token=([^;]+)/);
-    const accessToken = tokenMatch ? tokenMatch[1] : null;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { message: "No authentication cookie found" },
-        { status: 401 },
-      );
+    const { end_session_endpoint } = await discovery();
+    if (end_session_endpoint) {
+      const url = new URL(end_session_endpoint);
+      const idToken = req.cookies.get(COOKIE.idToken)?.value;
+      if (idToken) url.searchParams.set("id_token_hint", idToken);
+      url.searchParams.set("post_logout_redirect_uri", `${oidcConfig().appUrl}/`);
+      redirectTo = url.toString();
     }
-
-    const backendRes = await axiosGlobal.get<ApiResponse<string>>(
-      `auth/logout`,
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        withCredentials: true,
-      },
-    );
-
-    const newHeaders = new Headers();
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const setCookieHeaders: string[] | undefined = (backendRes.headers as any)[
-      "set-cookie"
-    ];
-
-    if (Array.isArray(setCookieHeaders)) {
-      setCookieHeaders.forEach((c) => newHeaders.append("Set-Cookie", c));
-    } else if (setCookieHeaders) {
-      newHeaders.append("Set-Cookie", setCookieHeaders);
-    }
-
-    return NextResponse.json(backendRes.data, {
-      status: 200,
-      headers: newHeaders,
-    });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (err: any) {
-    console.error("Logout proxy error:", err);
-
-    if (err.response?.status) {
-      return NextResponse.json(
-        { message: err.response.data?.message ?? "Unauthorized" },
-        { status: err.response.status },
-      );
-    }
-
-    return NextResponse.json(
-      { message: "Internal server error" },
-      { status: 500 },
-    );
+  } catch {
+    // Authentik unreachable: still log out locally.
   }
+  const res = NextResponse.json({ success: true, redirectTo });
+  clearSession(res);
+  return res;
 }

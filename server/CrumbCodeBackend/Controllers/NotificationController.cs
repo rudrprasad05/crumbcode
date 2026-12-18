@@ -22,9 +22,8 @@ namespace CrumbCodeBackend.Controllers
 
         public NotificationController(
             INotificationRepository notificationRepository,
-            IConfiguration configuration,
-            ITokenService tokenService
-        ) : base(configuration, tokenService)
+            IConfiguration configuration
+        ) : base(configuration)
         {
             _notificationRepository = notificationRepository;
         }
@@ -50,7 +49,7 @@ namespace CrumbCodeBackend.Controllers
 
         }
 
-        [HttpGet("mark-read")]
+        [HttpPost("mark-read")]
         [ProducesResponseType(typeof(GetAllSocialMediaReponse), 200)]
         public async Task<IActionResult> MarkRead([FromQuery] string uuid)
         {

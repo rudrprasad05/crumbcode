@@ -23,9 +23,8 @@ namespace CrumbCodeBackend.Controllers
 
         public SocialMediaController(
             ISocialMediaRepository socialMediaRepository,
-            IConfiguration configuration,
-            ITokenService tokenService
-        ) : base(configuration, tokenService)
+            IConfiguration configuration
+        ) : base(configuration)
         {
             _socialMediaRepository = socialMediaRepository;
         }

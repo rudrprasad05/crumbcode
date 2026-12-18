@@ -1,50 +1,43 @@
-import { API_BASE_URL } from "@/lib/axios";
-import { ApiResponse, User } from "@/types";
+import {
+  COOKIE,
+  appRedirect,
+  discovery,
+  oidcConfig,
+  pkceChallenge,
+  randomToken,
+  redirectUri,
+  safeReturnPath,
+  txCookieOptions,
+} from "@/lib/oidc";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function POST(req: NextRequest) {
+// Starts the OIDC login: redirects the browser to Authentik.
+export async function GET(req: NextRequest) {
   try {
-    const { email, password } = await req.json();
+    const { clientId } = oidcConfig();
+    const { authorization_endpoint } = await discovery();
 
-    const apiBaseUrl = API_BASE_URL;
-    const response = await fetch(`${apiBaseUrl}auth/login`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email, password }),
-      credentials: "include",
-    });
+    const state = randomToken();
+    const nonce = randomToken();
+    const verifier = randomToken();
+    const returnTo = safeReturnPath(req.nextUrl.searchParams.get("redirect"));
 
-    const data: ApiResponse<User> = await response.json();
-    const resp: ApiResponse<User> = {
-      ...data,
-      data: {
-        id: data.data?.id || "",
-        username: data.data?.username || "",
-        email: data.data?.email || "",
-        token: data.data?.token,
-        role: data.data?.role || "",
-      },
-    } as ApiResponse<User>;
+    const url = new URL(authorization_endpoint);
+    url.search = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: redirectUri(),
+      scope: "openid profile email offline_access",
+      state,
+      nonce,
+      code_challenge: pkceChallenge(verifier),
+      code_challenge_method: "S256",
+    }).toString();
 
-    const setCookieHeader = response.headers.get("set-cookie");
-    const headers = new Headers();
-    if (setCookieHeader) {
-      headers.append("Set-Cookie", setCookieHeader);
-    }
-
-    return new NextResponse(JSON.stringify({ ...resp }), {
-      status: 200,
-      headers,
-    });
-  } catch (error) {
-    console.error("Login error:", error);
-    return new NextResponse(
-      JSON.stringify({ message: "Internal server error" }),
-      {
-        status: 500,
-      },
-    );
+    const res = NextResponse.redirect(url.toString(), 303);
+    res.cookies.set(COOKIE.tx, JSON.stringify({ state, nonce, verifier, returnTo }), txCookieOptions());
+    return res;
+  } catch {
+    return appRedirect("/auth/login?error=config");
   }
 }

@@ -17,9 +17,8 @@ namespace CrumbCodeBackend.Controllers
 
         public DashboardController(
             IConfiguration configuration,
-            ITokenService tokenService,
             IDashboardRepository dashboardRepository
-        ) : base(configuration, tokenService)
+        ) : base(configuration)
         {
             _dashboardRepository = dashboardRepository;
         }

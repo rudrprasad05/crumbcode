@@ -24,8 +24,9 @@ export async function MarkAsRead(
 ): Promise<ApiResponse<Notification>> {
   const token = await GetToken();
 
-  const res = await axiosGlobal.get<ApiResponse<Notification>>(
+  const res = await axiosGlobal.post<ApiResponse<Notification>>(
     `/notification/mark-read?uuid=${uuid}`,
+    {},
     {
       headers: { Authorization: `Bearer ${token}` },
     },

@@ -25,9 +25,8 @@ namespace CrumbCodeBackend.Controllers
 
         public CakeController(
             ICakeRepository cakeRepository,
-            IConfiguration configuration,
-            ITokenService tokenService
-        ) : base(configuration, tokenService)
+            IConfiguration configuration
+        ) : base(configuration)
         {
             _cakeRepository = cakeRepository;
         }

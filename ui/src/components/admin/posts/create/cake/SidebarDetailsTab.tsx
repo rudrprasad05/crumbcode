@@ -256,7 +256,7 @@ function MediaListTab({
             "relative rounded-lg overflow-visible border hover:ring-2 ring-primary transition cursor-pointer",
           )}
         >
-          {cake.media?.objectKey == media.objectKey && (
+          {cake.media?.uuid == media.uuid && (
             <div className="bg-blue-500 rounded-full p-0.5 absolute top-[-5px] right-[-5px] z-10">
               <Check className="w-4 h-4 text-white" />
             </div>

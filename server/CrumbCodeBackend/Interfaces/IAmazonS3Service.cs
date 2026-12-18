@@ -1,17 +1,14 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Amazon.S3.Model;
 
 namespace CrumbCodeBackend.Interfaces
 {
     public interface IAmazonS3Service
     {
-        Task<string?> UploadFileAsync(IFormFile file);
-        public Task<GetObjectResponse?> GetObjectAsync(string objKey);
-        public Task<bool> DeleteFileAsync(string fileName);
-        public Task<string> GetImageSignedUrl(string key);
-
+        /// <summary>Uploads and returns the full object key (folder/guid.ext).</summary>
+        Task<string> UploadFileAsync(IFormFile file, string contentType, string extension);
+        Task<GetObjectResponse?> GetObjectAsync(string objKey);
+        /// <summary>Deletes by full object key. Returns false on failure instead of throwing.</summary>
+        Task<bool> DeleteFileAsync(string objectKey);
+        Task<string> GetImageSignedUrl(string key);
     }
 }

@@ -7,8 +7,8 @@ namespace CrumbCodeBackend.Models
 {
     public class ContactMessage : BaseModel
     {
-        public AppUser User { get; set; } = null!;
-        public string UserId { get; set; } = null!;
+        public AppUser? User { get; set; }
+        public string? UserId { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Message { get; set; } = string.Empty;
