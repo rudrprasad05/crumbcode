@@ -28,10 +28,13 @@ Follow-up to `AUDIT_REPORT.md`. Security items were closed in `a1241ed` (Authent
 - [x] Creating a cake or media no longer makes duplicates on a second save, and new media no longer reuses a hard-coded UUID
 
 ## Phase 4: Public site
-- [ ] Server-render home, gallery and cakes with ISR
-- [ ] Cake detail page
-- [ ] `sitemap.xml`, `robots.txt`, JSON-LD (`LocalBusiness`, `Product`)
-- [ ] Per-page metadata and `error.tsx` boundaries
+- [x] Home, cakes, gallery and contact are server components. They render per request from the Next data cache (60s), not build-time ISR, because the API is not reachable during `next build`. Admin saves call `revalidateTag("site")` so changes show at once
+- [x] Cake list (`/cakes`) and cake detail page (`/cakes/[id]`) with allergens, category and price
+- [x] `sitemap.xml` (includes every live cake), `robots.txt`, JSON-LD (`Bakery` on home, `Product` on cake pages)
+- [x] Per-page titles (`%s | Crumb Code`), descriptions and canonical URLs; `error.tsx` and `global-error.tsx`
+- [x] Public API only returns available cakes, gallery-flagged media and active social links (it returned all of them before)
+- [x] Nav shows Cakes and Contact; the admin-only Login link is removed from the public header (login stays at `/auth/login`)
+- Note: an unknown cake URL shows the 404 page with `noindex` but HTTP 200, because pages stream behind `loading.tsx`
 
 ## Phase 5: CI, tests, ops
 - [ ] CI runs lint, typecheck, tests, `npm audit`, `dotnet list package --vulnerable`

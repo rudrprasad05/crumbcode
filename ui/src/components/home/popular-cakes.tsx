@@ -1,50 +1,10 @@
-"use client";
-
-import { GetAllCakesSite } from "@/actions/Site";
-import { Cake, ESortBy, MetaData } from "@/types";
-import { useEffect, useState } from "react";
-import ErrorContainer from "../global/ErrorContainer";
-import { LoadingContainer } from "../global/LoadingContainer";
+import { getSiteCakes } from "@/lib/site-data";
+import Link from "next/link";
 import CakeCard from "./cake-card";
 
-export default function PopularCakes() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, seterror] = useState<any | null>(null);
-  const [cakes, setcakes] = useState<Cake[]>([]);
-
-  const [pagination, setPagination] = useState<MetaData>({
-    pageNumber: 1,
-    totalCount: 0,
-    pageSize: 4,
-    totalPages: 0,
-  });
-
-  useEffect(() => {
-    const getData = async () => {
-      try {
-        const data = await GetAllCakesSite({
-          pageNumber: pagination.pageNumber,
-          pageSize: pagination.pageSize,
-          sortBy: ESortBy.DSC,
-        });
-
-        setcakes(data.data as Cake[]);
-        setPagination((prev) => ({
-          ...prev,
-          totalCount: data.meta?.totalCount as number,
-          totalPages: Math.ceil(
-            (data.meta?.totalCount as number) / pagination.pageSize,
-          ),
-        }));
-        seterror(null);
-        setIsLoading(false);
-      } catch (error: any) {
-        seterror(error);
-        setIsLoading(false);
-      }
-    };
-    getData();
-  }, [pagination.pageNumber, pagination.pageSize]);
+export default async function PopularCakes() {
+  const res = await getSiteCakes(1, 4);
+  const cakes = res?.data ?? [];
 
   return (
     <section className="py-16 bg-white scroll-mt-20" id="cakes">
@@ -56,20 +16,28 @@ export default function PopularCakes() {
           </h2>
         </div>
 
-        {isLoading && !error && <LoadingContainer />}
-        {!isLoading && error && <ErrorContainer />}
+        {cakes.length === 0 ? (
+          <p className="text-center text-gray-500">
+            New cakes are on their way. Check back soon.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {cakes.map((cake) => (
+              <CakeCard key={cake.uuid} cake={cake} />
+            ))}
+          </div>
+        )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {cakes.map((cake, index) => (
-            <CakeCard
-              key={index}
-              title={cake.name}
-              description={cake.description}
-              imageSrc={cake.media?.url as string}
-              allergens={cake.allergens?.map((a) => a.name)}
-            />
-          ))}
-        </div>
+        {(res?.meta?.totalCount ?? 0) > cakes.length && (
+          <div className="text-center mt-10">
+            <Link
+              href="/cakes"
+              className="inline-block bg-rose-600 text-white px-6 py-3 rounded-md hover:bg-rose-700 transition-colors"
+            >
+              View all cakes
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { axiosGlobal } from "@/lib/axios";
 import { buildMediaQueryParams } from "@/lib/params";
 import { FromModelToNewRequestDTO } from "@/mappers/CakeMapper";
@@ -43,6 +44,8 @@ export async function RestoreCake(uuid?: string): Promise<ApiResponse<Cake>> {
       headers: { Authorization: `Bearer ${token}` },
     },
   );
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }
 
@@ -57,6 +60,10 @@ export async function SaveCake(
     headers: { Authorization: `Bearer ${token}` },
   });
 
+  // Public pages cache API reads; show the change now.
+
+  revalidateTag("site");
+
   return res.data;
 }
 
@@ -69,6 +76,10 @@ export async function SafeDeleteCake(uuid: string): Promise<ApiResponse<Cake>> {
       headers: { Authorization: `Bearer ${token}` },
     },
   );
+
+  // Public pages cache API reads; show the change now.
+
+  revalidateTag("site");
 
   return res.data;
 }

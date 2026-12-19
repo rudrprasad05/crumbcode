@@ -8,17 +8,21 @@ export default function Header() {
 
   const navLinks = [
     { href: "/", label: "Home" },
+    { href: "/cakes", label: "Cakes" },
     { href: "/gallery", label: "Gallery" },
-    { href: "/auth/login", label: "Login" },
+    { href: "/contact", label: "Contact" },
   ];
 
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
     <header className="bg-white sticky top-0 z-50 shadow-sm">
       <div className="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
         <div className="flex items-center mb-4 md:mb-0">
-          <h1 className="text-2xl font-bold text-rose-600">Crumb Code</h1>
+          <Link href="/" className="text-2xl font-bold text-rose-600">
+            Crumb Code
+          </Link>
         </div>
 
         <nav className="flex flex-col md:flex-row items-center gap-6 md:gap-10">

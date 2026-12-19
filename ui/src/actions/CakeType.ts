@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { axiosGlobal } from "@/lib/axios";
 import { buildMediaQueryParams } from "@/lib/params";
 import { ApiResponse, CakeType, NewCakeTypeRequest, QueryObject } from "@/types";
@@ -34,6 +35,8 @@ export async function SaveCakeType(
     form,
     { params: { uuid }, validateStatus: (s) => s < 500 },
   );
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }
 
@@ -43,5 +46,7 @@ export async function DeleteCakeType(
   const res = await axiosGlobal.delete<ApiResponse<CakeType>>(
     `/caketype/delete/${uuid}`,
   );
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }

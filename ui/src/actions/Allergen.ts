@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { axiosGlobal } from "@/lib/axios";
 import { Allergen, ApiResponse } from "@/types";
 
@@ -17,10 +18,14 @@ export async function SaveAllergen(
     data,
     { params: { uuid }, validateStatus: (s) => s < 500 },
   );
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }
 
 export async function DeleteAllergen(uuid: string): Promise<ApiResponse<Allergen>> {
   const res = await axiosGlobal.delete<ApiResponse<Allergen>>(`/allergen/delete/${uuid}`);
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }

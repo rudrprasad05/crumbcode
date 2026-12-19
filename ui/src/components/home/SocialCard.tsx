@@ -1,3 +1,5 @@
+"use client";
+
 import { parseSocialLink } from "@/lib/link-parse";
 import { SocialMedia } from "@/types";
 import Link from "next/link";

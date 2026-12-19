@@ -19,6 +19,8 @@ namespace CrumbCodeBackend.Models.Requests
         public bool? IsAvailable { get; set; }
         public bool? IsDeleted { get; set; }
         public bool? ShowInGallery { get; set; }
+        /// <summary>Social links only.</summary>
+        public bool? IsActive { get; set; }
         public ESortBy SortBy { get; set; } = ESortBy.ASC;
 
         /// <summary>Free-text filter. Each endpoint decides which fields it searches.</summary>

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { axiosGlobal } from "@/lib/axios";
 import { buildMediaQueryParams } from "@/lib/params";
 import { ApiResponse, QueryObject, Media, MediaUsage } from "@/types";
@@ -49,6 +50,8 @@ export async function UploadOneFile(
   const res = await axiosGlobal.post(apistr, form, {
     headers: { Authorization: `Bearer ${token}` },
   });
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }
 
@@ -75,6 +78,10 @@ export async function SafeDeleteMedia(
       headers: { Authorization: `Bearer ${token}` },
     },
   );
+
+  // Public pages cache API reads; show the change now.
+
+  revalidateTag("site");
 
   return res.data;
 }

@@ -67,6 +67,8 @@ namespace CrumbCodeBackend.Repository
             var query = _context.SocialMedias.AsQueryable();
             if (queryObject.IsDeleted.HasValue)
                 query = query.Where(s => s.IsDeleted == queryObject.IsDeleted.Value);
+            if (queryObject.IsActive.HasValue)
+                query = query.Where(s => s.IsActive == queryObject.IsActive.Value);
             if (!string.IsNullOrWhiteSpace(queryObject.Search))
             {
                 var term = queryObject.Search.Trim();

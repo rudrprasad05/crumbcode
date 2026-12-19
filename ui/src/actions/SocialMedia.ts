@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { axiosGlobal } from "@/lib/axios";
 import { buildMediaQueryParams } from "@/lib/params";
 import { ApiResponse, QueryObject, SocialMedia } from "@/types";
@@ -40,6 +41,10 @@ export async function CreateSocialMedia(
     dto,
   );
 
+  // Public pages cache API reads; show the change now.
+
+  revalidateTag("site");
+
   return res.data;
 }
 
@@ -56,5 +61,7 @@ export async function DeleteSocialMedia(uuid: string): Promise<ApiResponse<Socia
   const res = await axiosGlobal.delete<ApiResponse<SocialMedia>>(
     `/social-media/safe-delete/${uuid}`,
   );
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }

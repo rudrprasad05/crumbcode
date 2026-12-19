@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { axiosGlobal } from "@/lib/axios";
 import { ApiResponse, BinItem, BinType, QueryObject } from "@/types";
 
@@ -15,10 +16,14 @@ export async function GetBin(
 
 export async function RestoreBinItem(type: BinType, uuid: string): Promise<ApiResponse<string>> {
   const res = await axiosGlobal.post<ApiResponse<string>>(`/bin/${type}/${uuid}/restore`);
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }
 
 export async function PurgeBinItem(type: BinType, uuid: string): Promise<ApiResponse<string>> {
   const res = await axiosGlobal.delete<ApiResponse<string>>(`/bin/${type}/${uuid}`);
+  // Public pages cache API reads; show the change now.
+  revalidateTag("site");
   return res.data;
 }

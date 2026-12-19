@@ -15,7 +15,10 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://crumbcodefiji.com"
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Crumb Code | Online Cake Shop",
+  title: {
+    default: "Crumb Code | Online Cake Shop",
+    template: "%s | Crumb Code",
+  },
   description:
     "Crumb Code is your go-to online cake shop offering freshly baked cakes, cupcakes, and desserts for every occasion. Order now for fast delivery and unforgettable flavors.",
   keywords: [
