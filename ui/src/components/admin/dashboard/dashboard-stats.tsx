@@ -28,7 +28,6 @@ export function DashboardStats() {
     const getData = async () => {
       const data = await GetDashboardData();
       setdata(data.data);
-      console.dir(data);
       setLoading(false);
     };
     getData();

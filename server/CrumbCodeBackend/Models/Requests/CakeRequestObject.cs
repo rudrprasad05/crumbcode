@@ -16,6 +16,8 @@ namespace CrumbCodeBackend.Models.Requests
             public decimal Price { get; set; }
             public int? MediaId { get; set; } 
             public int? CakeTypeId { get; set; }
+            /// <summary>Null leaves allergens unchanged on update; an empty list clears them.</summary>
+            public List<int>? AllergenIds { get; set; }
         }
     }
 }

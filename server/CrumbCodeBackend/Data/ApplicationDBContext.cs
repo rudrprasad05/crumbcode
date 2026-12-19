@@ -46,6 +46,11 @@ namespace CrumbCodeBackend.Data
             .Property(n => n.Type)
             .HasConversion<string>();
 
+            modelBuilder.Entity<ContactMessage>()
+            .Property(n => n.Status)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
         }
         public DbSet<Cake> Cakes { get; set; }
         public DbSet<CakeType> CakeTypes { get; set; }
@@ -54,6 +59,7 @@ namespace CrumbCodeBackend.Data
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<SocialMedia> SocialMedias { get; set; }
         public DbSet<ContactMessage> ContactMessages { get; set; }
+        public DbSet<SiteSettings> SiteSettings { get; set; }
 
     }
 }

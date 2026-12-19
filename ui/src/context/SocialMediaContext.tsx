@@ -78,7 +78,6 @@ export const SocialMediaProvider = ({ children }: { children: ReactNode }) => {
       initialHashRef.current = hash(socialMedia);
       setHasChanged(false);
 
-      console.dir("save media context", socialMedia);
       toast.success("Saved successfully");
     } catch (error) {
       toast.error("Error ocured. Changes not saved");

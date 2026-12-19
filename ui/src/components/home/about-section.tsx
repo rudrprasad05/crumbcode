@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SiteSettings } from "@/types";
 
-export default function AboutSection() {
+export default function AboutSection({ settings }: { settings: SiteSettings | null }) {
   return (
     <section className="py-16 bg-white">
       <div className="container mx-auto px-4">
@@ -21,17 +22,17 @@ export default function AboutSection() {
               Delicious & Home Made
             </span>
             <h2 className="text-3xl font-bold text-gray-900 mt-2 mb-6">
-              Enjoy Freshly Baked Goodness
+              {settings?.aboutHeading || "Enjoy Freshly Baked Goodness"}
             </h2>
-            <p className="text-gray-700 mb-8">
-              From our kitchen to your table, every treat is crafted with love.
-              Indulge in flavors made to warm hearts and create sweet memories.
+            <p className="text-gray-700 mb-8 whitespace-pre-line">
+              {settings?.aboutText ||
+                "From our kitchen to your table, every treat is crafted with love. Indulge in flavors made to warm hearts and create sweet memories."}
             </p>
             <Link
-              href="/about"
+              href="/gallery"
               className="bg-rose-600 text-white px-6 py-3 rounded-md hover:bg-rose-700 transition-colors inline-block font-medium"
             >
-              Our Story
+              See Our Cakes
             </Link>
           </div>
         </div>

@@ -97,7 +97,7 @@ function DeleteModal({ cakeType }: { cakeType: CakeType }) {
         prevList.filter((item) => item?.uuid !== cakeType.uuid)
       );
     } catch (error) {
-      console.dir(error);
+      console.error(error);
       setIsLoading(false);
       toast.error("Error Occured");
     }

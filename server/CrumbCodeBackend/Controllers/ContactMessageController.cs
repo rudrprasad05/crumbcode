@@ -34,7 +34,7 @@ namespace CrumbCodeBackend.Controllers
         }
 
         [HttpGet("get-all")]
-        public async Task<IActionResult> GetAll([FromQuery] CakeQueryObject queryObject)
+        public async Task<IActionResult> GetAll([FromQuery] ContactMessageQueryObject queryObject)
         {
             var model = await _contactMessage.GetAllAsync(queryObject);
 
@@ -64,6 +64,20 @@ namespace CrumbCodeBackend.Controllers
 
             return Ok(model);
 
+        }
+
+        [HttpPost("status")]
+        public async Task<IActionResult> UpdateStatus([FromQuery] string uuid, [FromQuery] ContactMessageStatus status)
+        {
+            var model = await _contactMessage.UpdateStatusAsync(uuid, status);
+            return model.Success ? Ok(model) : NotFound(model);
+        }
+
+        [HttpPost("mark-read")]
+        public async Task<IActionResult> MarkRead([FromQuery] string uuid, [FromQuery] bool isRead = true)
+        {
+            var model = await _contactMessage.MarkReadAsync(uuid, isRead);
+            return model.Success ? Ok(model) : NotFound(model);
         }
 
         /// <summary>Public contact form. Anonymous, rate limited, honeypot-protected.</summary>

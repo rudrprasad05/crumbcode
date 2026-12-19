@@ -8,12 +8,14 @@ interface CakeCardProps {
   title: string;
   description: string;
   imageSrc: string;
+  allergens?: string[];
 }
 
 export default function CakeCard({
   title,
   description,
   imageSrc,
+  allergens = [],
 }: CakeCardProps) {
   const [isLoading, setIsLoading] = useState(true);
   return (
@@ -36,8 +38,13 @@ export default function CakeCard({
       <div className="p-6">
         <h3 className="text-xl font-semibold text-gray-900 mb-2">{title}</h3>
         <p className="text-gray-600 mb-4">{description}</p>
+        {allergens.length > 0 && (
+          <p className="text-xs text-gray-500 mb-4">
+            <span className="font-medium">Contains:</span> {allergens.join(", ")}
+          </p>
+        )}
         <Link
-          href="/order"
+          href="/contact"
           className="text-rose-600 text-sm underline leading-2 font-medium hover:text-rose-800 transition-colors"
         >
           Order Online

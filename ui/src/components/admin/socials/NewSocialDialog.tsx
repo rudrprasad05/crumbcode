@@ -51,7 +51,6 @@ export default function NewSocialDialog({
   });
 
   const onSubmit: SubmitHandler<NewSocialLinkType> = async (data) => {
-    console.dir(data);
     data.icon = selectedIcon;
     setIsLoading(true);
     try {

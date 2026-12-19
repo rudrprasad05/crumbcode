@@ -33,7 +33,7 @@ export async function CreateCakeType(form: NewCakeTypeRequest) {
     const res = await axiosGlobal.post("/caketype/create", form);
     return res.data;
   } catch (error) {
-    console.dir(error, { depth: null });
+    console.error(error);
   }
 }
 

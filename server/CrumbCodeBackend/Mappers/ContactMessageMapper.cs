@@ -39,6 +39,8 @@ namespace CrumbCodeBackend.Mappers
                 Message = data.Message,
                 Type = data.Type,
                 IsRead = data.IsRead,
+                Status = data.Status,
+                IsDeleted = data.IsDeleted,
 
             };
         }

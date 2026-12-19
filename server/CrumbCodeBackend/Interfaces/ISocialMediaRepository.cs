@@ -16,5 +16,6 @@ namespace CrumbCodeBackend.Interfaces
         public Task<ApiResponse<SocialMediaDto>> GetOneAsync(string uuid);
         public Task<ApiResponse<SocialMediaDto>> Exists(string uuid);
         public Task<ApiResponse<SocialMediaDto>> UpdateAsync(string uuid, SocialMedia cake);
+        public Task<ApiResponse<SocialMediaDto>> SafeDeleteAsync(string uuid);
     }
 }

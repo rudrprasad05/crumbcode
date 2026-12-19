@@ -11,7 +11,10 @@ const roboto = Roboto({
   subsets: ["latin"],
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://crumbcodefiji.com";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Crumb Code | Online Cake Shop",
   description:
     "Crumb Code is your go-to online cake shop offering freshly baked cakes, cupcakes, and desserts for every occasion. Order now for fast delivery and unforgettable flavors.",
@@ -26,19 +29,17 @@ export const metadata: Metadata = {
     "order cake online",
     "freshly baked cakes",
   ],
-  authors: [{ name: "Crumb Code Team", url: "https://crumbcode.com" }],
+  authors: [{ name: "Crumb Code Team", url: SITE_URL }],
   creator: "Crumb Code",
   openGraph: {
     title: "Crumb Code | Freshly Baked Cakes Delivered to You",
     description:
       "Delicious cakes and desserts for every celebration. Shop now at Crumb Code.",
-    url: "https://crumbcode.com",
+    url: "/",
     siteName: "Crumb Code",
     images: [
       {
-        url: "https://crumbcode.com/og-image.jpg",
-        width: 1200,
-        height: 630,
+        url: "/place-holder-cake.jpeg",
         alt: "Crumb Code - Online Cake Shop",
       },
     ],
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
     title: "Crumb Code | Online Cake Shop",
     description:
       "Order custom cakes, cupcakes, and desserts online with fast delivery.",
-    images: ["https://crumbcode.com/twitter-image.jpg"],
+    images: ["/place-holder-cake.jpeg"],
   },
 };
 

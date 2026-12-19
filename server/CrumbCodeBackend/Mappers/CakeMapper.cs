@@ -32,12 +32,14 @@ namespace CrumbCodeBackend.Mappers
             ArgumentNullException.ThrowIfNull(cake);
             return new CakeDto
             {
+                Id = cake.Id,
                 Name = cake.Name,
                 Description = cake.Description,
                 IsAvailable = cake.IsAvailable,
                 Price = cake.Price,
                 Media = cake.Media?.FromModelToDTO(),
                 CakeType = cake.CakeType?.FromModelToDto(),
+                Allergens = cake.Allergens.OrderBy(a => a.Name).Select(a => AllergenDto.From(a)).ToList(),
                 CreatedOn = cake.CreatedOn,
                 UpdatedOn = cake.UpdatedOn,
                 IsDeleted = cake.IsDeleted,

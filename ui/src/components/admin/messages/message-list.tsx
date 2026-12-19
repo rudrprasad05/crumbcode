@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { ContactMessage, ContactMessageTypes } from "@/types";
+import { StatusBadge } from "./status-badge";
 
 interface MessageListProps {
   messages: ContactMessage[];
@@ -53,7 +54,7 @@ export function MessageList({
         <div className="divide-y">
           {messages.map((message) => (
             <div
-              key={message.id}
+              key={message.uuid}
               className={cn(
                 "p-4 cursor-pointer hover:bg-muted/50 transition-colors",
                 selectedMessage?.id === message.id && "bg-muted"
@@ -62,7 +63,17 @@ export function MessageList({
             >
               <div className="flex items-start justify-between mb-2">
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{message.name}</p>
+                  <p
+                    className={cn(
+                      "text-sm truncate flex items-center gap-2",
+                      message.isRead ? "font-medium" : "font-bold",
+                    )}
+                  >
+                    {!message.isRead && (
+                      <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" aria-label="Unread" />
+                    )}
+                    {message.name}
+                  </p>
                   <p className="text-xs text-muted-foreground truncate">
                     {message.email}
                   </p>
@@ -77,6 +88,7 @@ export function MessageList({
                   >
                     {message.type}
                   </Badge>
+                  <StatusBadge status={message.status} />
                 </div>
               </div>
               <p className="text-sm text-muted-foreground line-clamp-2">

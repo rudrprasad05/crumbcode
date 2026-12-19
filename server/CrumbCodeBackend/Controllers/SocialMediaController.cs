@@ -16,7 +16,6 @@ namespace CrumbCodeBackend.Controllers
 {
     [Route("api/social-media")]
     [ApiController]
-    [Authorize]
     public class SocialMediaController : ProtectedController
     {
         private readonly ISocialMediaRepository _socialMediaRepository;
@@ -77,5 +76,12 @@ namespace CrumbCodeBackend.Controllers
             return Ok(model);
         }
 
+    
+        [HttpDelete("safe-delete/{uuid}")]
+        public override async Task<IActionResult> SafeDelete([FromRoute] string uuid)
+        {
+            var model = await _socialMediaRepository.SafeDeleteAsync(uuid);
+            return model.Success ? Ok(model) : NotFound(model);
+        }
     }
 }

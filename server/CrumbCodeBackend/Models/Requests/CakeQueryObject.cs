@@ -20,11 +20,20 @@ namespace CrumbCodeBackend.Models.Requests
         public bool? IsDeleted { get; set; }
         public bool? ShowInGallery { get; set; }
         public ESortBy SortBy { get; set; } = ESortBy.ASC;
+
+        /// <summary>Free-text filter. Each endpoint decides which fields it searches.</summary>
+        [System.ComponentModel.DataAnnotations.MaxLength(100)]
+        public string? Search { get; set; }
         public int PageSize
         {
             get => _pageSize;
             set => _pageSize = value < 1 ? 1 : (value > MaxPageSize ? MaxPageSize : value);
         }
+    }
+
+    public class ContactMessageQueryObject : CakeQueryObject
+    {
+        public Models.ContactMessageStatus? Status { get; set; }
     }
 
     public enum ESortBy

@@ -1,6 +1,7 @@
 "use client";
 
-import { GetAllSocialMedia } from "@/actions/SocialMedia";
+import { DeleteSocialMedia, GetAllSocialMedia } from "@/actions/SocialMedia";
+import { toast } from "sonner";
 import { LoadingCard } from "@/components/global/LoadingContainer";
 import NoDataContainer from "@/components/global/NoDataContainer";
 import PaginationSection from "@/components/global/PaginationSection";
@@ -18,7 +19,7 @@ import {
 import { FIVE_MINUTE_CACHE } from "@/lib/const";
 import { parseSocialLink } from "@/lib/link-parse";
 import { MetaData, QueryObject, SocialMedia } from "@/types";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { FC, SVGProps, useEffect, useState } from "react";
@@ -47,7 +48,6 @@ export default function SocialSection() {
   const data = query.data?.data ?? [];
   const meta = query.data?.meta;
 
-  console.log(data);
 
   if (query.isLoading) {
     return (
@@ -124,7 +124,7 @@ function Header() {
             })} w-full text-start justify-start px-2 my-2`}
           >
             <Plus />
-            New Cake
+            New Link
           </div>
         </Link>
       </div>
@@ -157,6 +157,16 @@ function HandleDataSection({ data, isLoading }: ISocialSection) {
 }
 
 export function SocialMediaCard({ data }: { data: SocialMedia }) {
+  const queryClient = useQueryClient();
+  const deleteMutation = useMutation({
+    mutationFn: () => DeleteSocialMedia(data.uuid),
+    onSuccess: () => {
+      toast.success(`${data.name} moved to the recycle bin`);
+      queryClient.invalidateQueries({ queryKey: ["admin-social"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-bin"] });
+    },
+    onError: () => toast.error("Could not delete link"),
+  });
   const [username, setUsername] = useState<string>("");
   const [Icon, setIcon] = useState<IconType>(() => Default);
 
@@ -201,6 +211,16 @@ export function SocialMediaCard({ data }: { data: SocialMedia }) {
           >
             Open
           </Link>
+          <button
+            type="button"
+            className="text-end text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
+            disabled={deleteMutation.isPending}
+            onClick={() => {
+              if (confirm(`Move ${data.name} to the recycle bin?`)) deleteMutation.mutate();
+            }}
+          >
+            Delete
+          </button>
         </div>
       </CardContent>
     </Card>

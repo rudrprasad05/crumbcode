@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using CrumbCodeBackend.Data;
 using CrumbCodeBackend.DTO;
 using CrumbCodeBackend.Interfaces;
 using CrumbCodeBackend.Models.Requests;
@@ -17,8 +18,10 @@ namespace CrumbCodeBackend.Controllers
         private readonly ICakeRepository _cakeRepository;
         private readonly ISocialMediaRepository _socialMediaRepository;
         private readonly IMediaRepository _mediaRepository;
+        private readonly ApplicationDbContext _db;
 
         public SiteController(
+            ApplicationDbContext db,
             ICakeRepository cakeRepository,
             IMediaRepository mediaRepository,
             ISocialMediaRepository socialMediaRepository,
@@ -28,7 +31,15 @@ namespace CrumbCodeBackend.Controllers
             _cakeRepository = cakeRepository;
             _mediaRepository = mediaRepository;
             _socialMediaRepository = socialMediaRepository;
+            _db = db;
 
+        }
+
+        [HttpGet("settings")]
+        public async Task<IActionResult> GetSettings()
+        {
+            var settings = await SettingsController.GetOrCreateAsync(_db);
+            return Ok(ApiResponse<SiteSettingsDto>.Ok(SiteSettingsDto.From(settings)));
         }
 
         [HttpGet("get-all-cakes")]

@@ -30,7 +30,6 @@ export function GallerySection() {
   const data = query.data?.data ?? [];
   const meta = query.data?.meta;
 
-  console.log(data);
 
   if (query.isLoading) {
     return (

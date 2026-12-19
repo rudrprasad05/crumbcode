@@ -11,10 +11,13 @@ import {
   Bell,
   Cake,
   Database,
+  Globe,
   LayoutDashboard,
   MessageSquare,
   Share2,
   Tag,
+  Trash2,
+  Wheat,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -35,11 +38,11 @@ const navigationItems = [
     href: "/admin/categories",
     icon: Tag,
   },
-  //   {
-  //     title: "Site",
-  //     href: "/admin/site",
-  //     icon: Globe,
-  //   },
+  {
+    title: "Allergens",
+    href: "/admin/allergens",
+    icon: Wheat,
+  },
   {
     title: "Socials",
     href: "/admin/socials",
@@ -60,11 +63,16 @@ const navigationItems = [
     href: "/admin/notifications",
     icon: Bell,
   },
-  //   {
-  //     title: "Recycle Bin",
-  //     href: "/admin/bin",
-  //     icon: Trash2,
-  //   },
+  {
+    title: "Site",
+    href: "/admin/site",
+    icon: Globe,
+  },
+  {
+    title: "Recycle Bin",
+    href: "/admin/bin",
+    icon: Trash2,
+  },
 ];
 
 export function SidebarNavigation() {

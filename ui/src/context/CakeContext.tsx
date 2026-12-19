@@ -79,8 +79,6 @@ export const CakeProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    console.log("hit2");
-    console.log(cake);
     const currentHash = hash(cake);
     if (!initialHashRef.current) {
       initialHashRef.current = currentHash;
@@ -89,9 +87,7 @@ export const CakeProvider = ({ children }: { children: ReactNode }) => {
   }, [cake]);
 
   function setInitialCakeState(data: Partial<Cake>) {
-    console.log("comp", data, cake);
     if (data == cake) return;
-    console.log("hit3");
     setCake(data);
     initialHashRef.current = hash(data);
   }
@@ -106,7 +102,6 @@ export const CakeProvider = ({ children }: { children: ReactNode }) => {
   // TODO when media is uploaded, it calls this function to change the context. but the url being sent is incorrect?? idk. this occurs in NewMediaForm in the edit cake page. should also occur in the new cake page
 
   function changeMedia(media: Media) {
-    console.log("changemedia", media);
     setCake((prev) => ({ ...prev, media: media }));
   }
 

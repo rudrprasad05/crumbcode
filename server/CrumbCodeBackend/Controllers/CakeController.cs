@@ -90,11 +90,11 @@ namespace CrumbCodeBackend.Controllers
 
             if (exists != null) // update
             {
-                model = await _cakeRepository.UpdateAsync(uuid, cake);
+                model = await _cakeRepository.UpdateAsync(uuid, cake, newCakeRequest.AllergenIds);
             }
             else // create new
             {
-                model = await _cakeRepository.CreateAsync(cake);
+                model = await _cakeRepository.CreateAsync(cake, newCakeRequest.AllergenIds);
             }
 
 

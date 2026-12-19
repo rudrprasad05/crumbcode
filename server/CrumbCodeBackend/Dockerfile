@@ -26,5 +26,8 @@ ENV ASPNETCORE_ENVIRONMENT=Production \
 
 COPY --from=publish /app/publish .
 
+# Non-root user shipped with the .NET 8 images (uid 1654).
+USER app
+
 EXPOSE 5080
 ENTRYPOINT ["dotnet", "CrumbCodeBackend.dll"]

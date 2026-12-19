@@ -20,5 +20,8 @@ export function createQueryObject(query?: QueryObject): QueryObject {
     pageSize: Math.min(query.pageSize ?? 10, MAX_PAGE_SIZE),
     showInGallery: query.showInGallery,
     isDeleted: query.isDeleted,
+    isAvailable: query.isAvailable,
+    search: query.search?.trim() || undefined,
+    status: query.status,
   };
 }

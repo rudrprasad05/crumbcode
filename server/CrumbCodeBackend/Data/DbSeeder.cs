@@ -16,7 +16,18 @@ namespace CrumbCodeBackend.Data
 
         public static async Task SeedAsync(IServiceProvider services, ILogger logger)
         {
-            await EnsureReferenceDataAsync(services.GetRequiredService<ApplicationDbContext>(), logger);
+            var db = services.GetRequiredService<ApplicationDbContext>();
+            await EnsureReferenceDataAsync(db, logger);
+            await EnsureSiteSettingsAsync(db, logger);
+        }
+
+        private static async Task EnsureSiteSettingsAsync(ApplicationDbContext db, ILogger logger)
+        {
+            if (await db.SiteSettings.AnyAsync()) return;
+
+            db.SiteSettings.Add(SiteSettings.CreateDefault());
+            await db.SaveChangesAsync();
+            logger.LogInformation("Seeded default site settings");
         }
 
         private static async Task EnsureReferenceDataAsync(ApplicationDbContext db, ILogger logger)
@@ -26,7 +37,7 @@ namespace CrumbCodeBackend.Data
             if (missing.Count == 0) return;
 
             foreach (var name in missing)
-                db.Allergens.Add(new Allergen { Name = name, Description = name });
+                db.Allergens.Add(new Allergen { Name = name, Description = name, CreatedOn = DateTime.UtcNow, UpdatedOn = DateTime.UtcNow });
             await db.SaveChangesAsync();
             logger.LogInformation("Seeded {Count} allergens", missing.Count);
         }

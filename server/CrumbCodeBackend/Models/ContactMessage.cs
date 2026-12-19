@@ -14,10 +14,15 @@ namespace CrumbCodeBackend.Models
         public string Message { get; set; } = string.Empty;
         public ContactMessageTypes Type { get; set; } = ContactMessageTypes.INFO;
         public bool IsRead { get; set; } = false;
+        public ContactMessageStatus Status { get; set; } = ContactMessageStatus.NEW;
 
     }
 
     public enum ContactMessageTypes {
         INFO, ORDER, UPDATE
+    }
+
+    public enum ContactMessageStatus {
+        NEW, IN_PROGRESS, DONE
     }
 }

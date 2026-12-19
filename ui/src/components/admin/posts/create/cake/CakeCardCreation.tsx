@@ -22,7 +22,6 @@ export default function CakeCardCreation({ cakeData }: { cakeData?: Cake }) {
   }, [cakeData, setInitialCakeState]);
 
   useEffect(() => {
-    console.log("uf hit");
     setIsImageValid(true);
     setIsImageLoaded(false);
   }, [cake?.media]);

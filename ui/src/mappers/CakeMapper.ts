@@ -9,5 +9,6 @@ export function FromModelToNewRequestDTO(cake: Cake): NewCakeRequest {
     price: cake.price,
     mediaId: cake.media?.id,
     cakeTypeId: cake.cakeTypeId,
+    allergenIds: cake.allergens?.map((a) => a.id) ?? [],
   };
 }

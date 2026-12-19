@@ -27,18 +27,21 @@ namespace CrumbCodeBackend.Repository
 
         }
 
-        public async Task<ApiResponse<CakeDto>> CreateAsync(Cake cake)
+        public async Task<ApiResponse<CakeDto>> CreateAsync(Cake cake, List<int>? allergenIds = null)
         {
+            if (allergenIds != null)
+                cake.Allergens = await LoadAllergensAsync(allergenIds);
+
             var model = await _context.Cakes.AddAsync(cake);
             await _context.SaveChangesAsync();
 
-            var result = model.Entity.FromModelToDto();
+            var result = await ToDtoWithMediaAsync(model.Entity);
 
             await _notificationService.CreateNotificationAsync(
                 title: "New Cake",
                 message: "The cake " + result.Name + " was created",
                 type: NotificationType.SUCCESS,
-                actionUrl: "/admin/cake/" + result.UUID
+                actionUrl: "/admin/cakes/edit/" + result.UUID
             );
 
             return new ApiResponse<CakeDto>
@@ -49,9 +52,11 @@ namespace CrumbCodeBackend.Repository
             };
         }
 
-        public async Task<ApiResponse<CakeDto>> UpdateAsync(string uuid, Cake updatedCake)
+        public async Task<ApiResponse<CakeDto>> UpdateAsync(string uuid, Cake updatedCake, List<int>? allergenIds = null)
         {
-            var existingCake = await _context.Cakes.FirstOrDefaultAsync(c => c.UUID == uuid) ?? throw new KeyNotFoundException("Cake not found");
+            var existingCake = await _context.Cakes
+                .Include(c => c.Allergens)
+                .FirstOrDefaultAsync(c => c.UUID == uuid) ?? throw new KeyNotFoundException("Cake not found");
 
             // Update fields manually
             existingCake.Name = updatedCake.Name;
@@ -59,24 +64,25 @@ namespace CrumbCodeBackend.Repository
             existingCake.Price = updatedCake.Price;
             existingCake.MediaId = updatedCake.MediaId;
             existingCake.CakeTypeId = updatedCake.CakeTypeId;
+            existingCake.IsAvailable = updatedCake.IsAvailable;
             existingCake.UpdatedOn = DateTime.UtcNow;
+
+            if (allergenIds != null)
+            {
+                existingCake.Allergens.Clear();
+                foreach (var allergen in await LoadAllergensAsync(allergenIds))
+                    existingCake.Allergens.Add(allergen);
+            }
 
             await _context.SaveChangesAsync();
 
-            var result = new CakeDto
-            {
-                Id = existingCake.Id,
-                Name = existingCake.Name,
-                Price = existingCake.Price,
-                CakeType = existingCake.CakeType?.FromModelToDto(),
-                Description = existingCake.Description
-            };
+            var result = await ToDtoWithMediaAsync(existingCake);
 
             await _notificationService.CreateNotificationAsync(
                 title: "Cake Updated",
                 message: "The cake " + result.Name + " was updated successfully",
                 type: NotificationType.SUCCESS,
-                actionUrl: "/admin/cake/edit/" + result.UUID
+                actionUrl: "/admin/cakes/edit/" + result.UUID
             );
 
             return new ApiResponse<CakeDto>
@@ -85,6 +91,33 @@ namespace CrumbCodeBackend.Repository
                 StatusCode = 200,
                 Data = result,
             };
+        }
+
+        // Loads Media and CakeType if needed and maps to a DTO with a signed image URL.
+        private async Task<CakeDto> ToDtoWithMediaAsync(Cake cake)
+        {
+            var entry = _context.Entry(cake);
+            if (entry.State != EntityState.Detached)
+            {
+                if (!entry.Reference(c => c.Media).IsLoaded) await entry.Reference(c => c.Media).LoadAsync();
+                if (!entry.Reference(c => c.CakeType).IsLoaded) await entry.Reference(c => c.CakeType).LoadAsync();
+                if (!entry.Collection(c => c.Allergens).IsLoaded) await entry.Collection(c => c.Allergens).LoadAsync();
+            }
+
+            var dto = cake.FromModelToDto();
+            dto.Media = null;
+            if (cake.Media != null && !cake.Media.IsDeleted)
+            {
+                var signedUrl = await _amazonS3Service.GetImageSignedUrl(cake.Media.ObjectKey);
+                dto.Media = cake.Media.FromModelToDTO(signedUrl);
+            }
+            return dto;
+        }
+
+        private async Task<List<Allergen>> LoadAllergensAsync(List<int> ids)
+        {
+            var distinct = ids.Distinct().ToList();
+            return await _context.Allergens.Where(a => distinct.Contains(a.Id)).ToListAsync();
         }
 
         public Task<Cake?> Exists(string uuid)
@@ -107,23 +140,17 @@ namespace CrumbCodeBackend.Repository
             }
 
             cake.IsDeleted = false;
+            cake.UpdatedOn = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
 
-            var result = new CakeDto
-            {
-                Id = cake.Id,
-                Name = cake.Name,
-                Price = cake.Price,
-                CakeType = cake.CakeType?.FromModelToDto(),
-                Description = cake.Description
-            };
+            var result = await ToDtoWithMediaAsync(cake);
 
             await _notificationService.CreateNotificationAsync(
                 title: "Cake Restored",
                 message: "The cake " + result.Name + " was restored successfully",
                 type: NotificationType.SUCCESS,
-                actionUrl: "/admin/cake/edit/" + result.UUID
+                actionUrl: "/admin/cakes/edit/" + result.UUID
             );
 
             return new ApiResponse<CakeDto>
@@ -141,7 +168,15 @@ namespace CrumbCodeBackend.Repository
             var cakesQuery = _context.Cakes
                 .Include(c => c.Media)
                 .Include(c => c.CakeType)
+                .Include(c => c.Allergens)
+                .AsSplitQuery()
                 .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(queryObject.Search))
+            {
+                var term = queryObject.Search.Trim();
+                cakesQuery = cakesQuery.Where(c => c.Name.Contains(term) || c.Description.Contains(term));
+            }
 
             // Filtering
             if (queryObject.IsAvailable.HasValue)
@@ -176,13 +211,7 @@ namespace CrumbCodeBackend.Repository
             var result = new List<CakeDto>();
             foreach (var cake in cakes)
             {
-                var dto = cake.FromModelToDto();
-                if (cake.Media != null && !cake.Media.IsDeleted)
-                {
-                    var signedUrl = await _amazonS3Service.GetImageSignedUrl(cake.Media.ObjectKey);
-                    dto.Media = cake.Media.FromModelToDTO(signedUrl);
-                }
-                result.Add(dto);
+                result.Add(await ToDtoWithMediaAsync(cake));
             }
 
             return new ApiResponse<List<CakeDto>>
@@ -205,6 +234,7 @@ namespace CrumbCodeBackend.Repository
             var cake = await _context.Cakes
             .Include(c => c.Media)
             .Include(c => c.CakeType)
+            .Include(c => c.Allergens)
             .FirstOrDefaultAsync(c => c.UUID == uuid);
 
             if (cake == null) {
@@ -215,12 +245,7 @@ namespace CrumbCodeBackend.Repository
                 };
             }
 
-            var dto = cake.FromModelToDto();
-            if (cake.Media != null && !cake.Media.IsDeleted)
-            {
-                var signedUrl = await _amazonS3Service.GetImageSignedUrl(cake.Media.ObjectKey);
-                dto.Media = cake.Media.FromModelToDTO(signedUrl);
-            }
+            var dto = await ToDtoWithMediaAsync(cake);
 
             return new ApiResponse<CakeDto>
             {
@@ -235,6 +260,7 @@ namespace CrumbCodeBackend.Repository
             var model = await _context.Cakes.FirstOrDefaultAsync((c) => c.UUID == uuid) ?? throw new KeyNotFoundException("Cake not found");
 
             model.IsDeleted = true;
+            model.UpdatedOn = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
             var result = model.FromModelToDto();
@@ -243,7 +269,7 @@ namespace CrumbCodeBackend.Repository
                 title: "Cake Deleted",
                 message: "The cake " + result.Name + " was deleted",
                 type: NotificationType.WARNING,
-                actionUrl: "/admin/bin?type=cake&uuid=" + result.UUID
+                actionUrl: "/admin/bin?type=cake"
             );
 
             return new ApiResponse<CakeDto>

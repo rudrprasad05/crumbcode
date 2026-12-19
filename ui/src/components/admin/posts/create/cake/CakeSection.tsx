@@ -105,7 +105,6 @@ function HandleDataSection({
   const data = query.data?.data ?? [];
   const meta = query.data?.meta;
 
-  console.log(data);
 
   if (query.isLoading) {
     return (
@@ -146,7 +145,6 @@ function CakeCard({ data }: { data: Cake }) {
   const [isImageValid, setIsImageValid] = useState(true);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
 
-  console.log(data.media);
 
   return (
     <div

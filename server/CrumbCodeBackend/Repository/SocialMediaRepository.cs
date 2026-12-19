@@ -138,16 +138,11 @@ namespace CrumbCodeBackend.Repository
             existing.Icon = sm.Icon;
             existing.Url = sm.Url;
             existing.IsActive = sm.IsActive;
+            existing.UpdatedOn = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
 
-            var result = new SocialMediaDto
-            {
-                Name = existing.Name,
-                Icon = existing.Icon,
-                Url = existing.Url,
-                IsActive = existing.IsActive,
-            };
+            var result = existing.FromModelToDto();
 
             return new ApiResponse<SocialMediaDto>
             {
@@ -155,6 +150,17 @@ namespace CrumbCodeBackend.Repository
                 StatusCode = 200,
                 Data = result,
             };
+        }
+    
+        public async Task<ApiResponse<SocialMediaDto>> SafeDeleteAsync(string uuid)
+        {
+            var existing = await _context.SocialMedias.FirstOrDefaultAsync(c => c.UUID == uuid && !c.IsDeleted);
+            if (existing == null) return ApiResponse<SocialMediaDto>.NotFound();
+
+            existing.IsDeleted = true;
+            existing.UpdatedOn = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return ApiResponse<SocialMediaDto>.Ok(existing.FromModelToDto());
         }
     }
 }

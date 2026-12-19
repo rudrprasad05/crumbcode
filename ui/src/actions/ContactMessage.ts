@@ -3,7 +3,12 @@
 import { ContactFormValues } from "@/components/home/contact-form";
 import { axiosGlobal } from "@/lib/axios";
 import { buildMediaQueryParams } from "@/lib/params";
-import { ApiResponse, QueryObject, ContactMessage } from "@/types";
+import {
+  ApiResponse,
+  QueryObject,
+  ContactMessage,
+  ContactMessageStatus,
+} from "@/types";
 import { headers } from "next/headers";
 import { GetToken } from "./User";
 
@@ -33,5 +38,36 @@ export async function GetAllContactMessages(
     },
   );
 
+  return res.data;
+}
+
+export async function UpdateMessageStatus(
+  uuid: string,
+  status: ContactMessageStatus,
+): Promise<ApiResponse<ContactMessage>> {
+  const res = await axiosGlobal.post<ApiResponse<ContactMessage>>(
+    "/contact/status",
+    null,
+    { params: { uuid, status } },
+  );
+  return res.data;
+}
+
+export async function MarkMessageRead(
+  uuid: string,
+  isRead = true,
+): Promise<ApiResponse<ContactMessage>> {
+  const res = await axiosGlobal.post<ApiResponse<ContactMessage>>(
+    "/contact/mark-read",
+    null,
+    { params: { uuid, isRead } },
+  );
+  return res.data;
+}
+
+export async function DeleteMessage(uuid: string): Promise<ApiResponse<ContactMessage>> {
+  const res = await axiosGlobal.delete<ApiResponse<ContactMessage>>(
+    `/contact/safe-delete/${uuid}`,
+  );
   return res.data;
 }

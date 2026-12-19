@@ -25,6 +25,7 @@ export interface QueryObject {
   isAvailable?: boolean;
   search?: string;
   userId?: string;
+  status?: ContactMessageStatus;
 }
 
 export interface Cake extends BaseModel {
@@ -40,7 +41,41 @@ export interface Cake extends BaseModel {
   cakeTypeId: number;
   cakeType: CakeType;
 
-  //   allergens: Allergen[];
+  allergens?: Allergen[];
+}
+
+export interface Allergen {
+  id: number;
+  uuid: string;
+  name: string;
+  description: string;
+  cakeCount: number;
+}
+
+export interface SiteSettings {
+  siteName: string;
+  tagline: string;
+  email: string;
+  phone: string;
+  address: string;
+  openingHours: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  aboutHeading: string;
+  aboutText: string;
+  footerText: string;
+  metaDescription: string;
+  updatedOn?: string;
+}
+
+export type BinType = "cake" | "media" | "social" | "message";
+
+export interface BinItem {
+  uuid: string;
+  type: BinType;
+  title: string;
+  subtitle?: string | null;
+  deletedOn: string;
 }
 
 export interface ContactMessage extends BaseModel {
@@ -49,6 +84,14 @@ export interface ContactMessage extends BaseModel {
   email: string;
   message: string;
   type: ContactMessageTypes;
+  isRead: boolean;
+  status: ContactMessageStatus;
+}
+
+export enum ContactMessageStatus {
+  NEW = "NEW",
+  IN_PROGRESS = "IN_PROGRESS",
+  DONE = "DONE",
 }
 
 export enum ContactMessageTypes {
@@ -149,6 +192,7 @@ export interface NewCakeRequest {
   price: number;
   mediaId?: number; // optional
   cakeTypeId: number;
+  allergenIds?: number[];
 }
 
 export interface NewMediaRequest {

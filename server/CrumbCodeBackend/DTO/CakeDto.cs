@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using CrumbCodeBackend.Migrations;
 
 namespace CrumbCodeBackend.DTO
 {
@@ -17,6 +16,7 @@ namespace CrumbCodeBackend.DTO
         public MediaDto? Media { get; set; }
         public bool IsDeleted { get; set; }
         public CakeTypeDto? CakeType { get; set; }
+        public List<AllergenDto> Allergens { get; set; } = [];
         public DateTime CreatedOn { get; set; } = DateTime.Now;
         public DateTime UpdatedOn {get; set;} = DateTime.Now;
     }

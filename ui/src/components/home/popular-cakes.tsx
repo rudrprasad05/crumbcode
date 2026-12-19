@@ -47,7 +47,7 @@ export default function PopularCakes() {
   }, [pagination.pageNumber, pagination.pageSize]);
 
   return (
-    <section className="py-16 bg-white">
+    <section className="py-16 bg-white scroll-mt-20" id="cakes">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <span className="text-rose-600 font-medium">Most Popular</span>
@@ -66,6 +66,7 @@ export default function PopularCakes() {
               title={cake.name}
               description={cake.description}
               imageSrc={cake.media?.url as string}
+              allergens={cake.allergens?.map((a) => a.name)}
             />
           ))}
         </div>

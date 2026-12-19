@@ -167,7 +167,7 @@ namespace CrumbCodeBackend.Repository
                 title: "Media Updated",
                 message: "The media " + existingMedia.FileName + " was updated",
                 type: NotificationType.SUCCESS,
-                actionUrl: "/admin/bin?type=media&uuid=" + existingMedia.UUID
+                actionUrl: "/admin/media/edit/" + existingMedia.UUID
             );
 
             return new ApiResponse<MediaDto>
@@ -217,13 +217,14 @@ namespace CrumbCodeBackend.Repository
                 };
             }
             media.IsDeleted = true;
+            media.UpdatedOn = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
             await _notificationService.CreateNotificationAsync(
                 title: "Media Deleted",
                 message: "The media " + media.FileName + " was deleted",
                 type: NotificationType.WARNING,
-                actionUrl: "/admin/bin?type=media&uuid=" + media.UUID
+                actionUrl: "/admin/bin?type=media"
             );
 
             return new ApiResponse<MediaDto>

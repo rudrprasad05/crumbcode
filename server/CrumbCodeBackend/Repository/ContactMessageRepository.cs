@@ -36,9 +36,9 @@ namespace CrumbCodeBackend.Repository
 
             await _notificationService.CreateNotificationAsync(
                 title: "New Message",
-                message: "A user sent a message",
+                message: result.Name + " sent a " + result.Type.ToString().ToLowerInvariant() + " message",
                 type: NotificationType.INFO,
-                actionUrl: "/admin/messages/" + result.UUID
+                actionUrl: "/admin/messages"
             );
 
             return new ApiResponse<ContactMessageDto>
@@ -55,31 +55,36 @@ namespace CrumbCodeBackend.Repository
             return cake;
         }
 
-        public async Task<ApiResponse<List<ContactMessageDto>>> GetAllAsync(CakeQueryObject queryObject)
+        public async Task<ApiResponse<List<ContactMessageDto>>> GetAllAsync(ContactMessageQueryObject queryObject)
         {
-            var cakes = _context.ContactMessages.AsQueryable();
+            var query = _context.ContactMessages.Where(m => !m.IsDeleted);
+
+            if (queryObject.Status.HasValue)
+                query = query.Where(m => m.Status == queryObject.Status.Value);
+
+            if (!string.IsNullOrWhiteSpace(queryObject.Search))
+            {
+                var term = queryObject.Search.Trim();
+                query = query.Where(m => m.Name.Contains(term) || m.Email.Contains(term) || m.Message.Contains(term));
+            }
+
+            var totalCount = await query.CountAsync();
             var skip = (queryObject.PageNumber - 1) * queryObject.PageSize;
 
-            var res = await cakes
+            // Inbox order: newest first.
+            query = query.OrderByDescending(m => m.CreatedOn);
+
+            var res = await query
                 .Include(c => c.User)
                 .Skip(skip)
                 .Take(queryObject.PageSize)
                 .ToListAsync();
 
-            var result = new List<ContactMessageDto>();
-
-            foreach (var cake in res)
-            {
-                result.Add(cake.FromModelToDto());
-            }
-
-            var totalCount = await _context.ContactMessages.CountAsync();
-
             return new ApiResponse<List<ContactMessageDto>>
             {
                 Success = true,
                 StatusCode = 200,
-                Data = result,
+                Data = res.Select(m => m.FromModelToDto()).ToList(),
                 Meta = new MetaData
                 {
                     TotalCount = totalCount,
@@ -87,6 +92,28 @@ namespace CrumbCodeBackend.Repository
                     PageSize = queryObject.PageSize
                 }
             };
+        }
+
+        public async Task<ApiResponse<ContactMessageDto>> UpdateStatusAsync(string uuid, ContactMessageStatus status)
+        {
+            var model = await _context.ContactMessages.FirstOrDefaultAsync(m => m.UUID == uuid && !m.IsDeleted);
+            if (model == null) return ApiResponse<ContactMessageDto>.NotFound();
+
+            model.Status = status;
+            model.IsRead = true;
+            model.UpdatedOn = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return ApiResponse<ContactMessageDto>.Ok(model.FromModelToDto());
+        }
+
+        public async Task<ApiResponse<ContactMessageDto>> MarkReadAsync(string uuid, bool isRead)
+        {
+            var model = await _context.ContactMessages.FirstOrDefaultAsync(m => m.UUID == uuid && !m.IsDeleted);
+            if (model == null) return ApiResponse<ContactMessageDto>.NotFound();
+
+            model.IsRead = isRead;
+            await _context.SaveChangesAsync();
+            return ApiResponse<ContactMessageDto>.Ok(model.FromModelToDto());
         }
 
         public async Task<ApiResponse<ContactMessageDto>> GetOneAsync(string uuid)
@@ -115,9 +142,10 @@ namespace CrumbCodeBackend.Repository
 
         public async Task<ApiResponse<ContactMessageDto>> SafeDelete(string uuid)
         {
-            var model = await _context.ContactMessages.FirstOrDefaultAsync((c) => c.UUID == uuid) ?? throw new KeyNotFoundException("Cake not found");
+            var model = await _context.ContactMessages.FirstOrDefaultAsync((c) => c.UUID == uuid) ?? throw new KeyNotFoundException("Message not found");
 
             model.IsDeleted = true;
+            model.UpdatedOn = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
             var result = model.FromModelToDto();

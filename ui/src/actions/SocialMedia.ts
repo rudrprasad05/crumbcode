@@ -51,3 +51,10 @@ export async function GetOneSocialMedia(
   );
   return res.data;
 }
+
+export async function DeleteSocialMedia(uuid: string): Promise<ApiResponse<SocialMedia>> {
+  const res = await axiosGlobal.delete<ApiResponse<SocialMedia>>(
+    `/social-media/safe-delete/${uuid}`,
+  );
+  return res.data;
+}

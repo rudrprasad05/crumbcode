@@ -19,5 +19,6 @@ namespace CrumbCodeBackend.DTO
         public string Message { get; set; } = string.Empty;
         public ContactMessageTypes Type { get; set; } = ContactMessageTypes.INFO;
         public bool IsRead { get; set; } = false;
+        public ContactMessageStatus Status { get; set; } = ContactMessageStatus.NEW;
     }
 }

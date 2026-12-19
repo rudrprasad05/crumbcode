@@ -1,8 +1,15 @@
 "use server";
 
-import { axiosGlobal } from "@/lib/axios";
+import { API_BASE_URL, axiosGlobal } from "@/lib/axios";
 import { buildMediaQueryParams } from "@/lib/params";
-import { ApiResponse, Cake, QueryObject, Media, SocialMedia } from "@/types";
+import {
+  ApiResponse,
+  Cake,
+  QueryObject,
+  Media,
+  SiteSettings,
+  SocialMedia,
+} from "@/types";
 import { GetToken } from "./User";
 
 export async function GetAllCakesSite(
@@ -65,4 +72,18 @@ export async function GetMediaSite(
     `/site/get-all-media?${params}`,
   );
   return res.data;
+}
+
+// Public, cached for a minute so the home page does not hit the API on every view.
+export async function GetSiteSettings(): Promise<SiteSettings | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}site/settings`, {
+      next: { revalidate: 60, tags: ["site-settings"] },
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as ApiResponse<SiteSettings>;
+    return body.data ?? null;
+  } catch {
+    return null;
+  }
 }

@@ -18,7 +18,6 @@ export default function EditMediaPage({ params }: PageProps) {
   useEffect(() => {
     const getData = async () => {
       const cake = await GetOneMedia(id);
-      console.dir("media get", cake);
       setMedia(cake.data);
       setLoading(false);
     };

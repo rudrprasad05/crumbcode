@@ -36,6 +36,9 @@ import { Check, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { getTypeIcon } from "@/lib/icon-parse";
+import { GetAllAllergens } from "@/actions/Allergen";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 
 export default function SidebarDetailsTab() {
   const { cake, cakeTypes, updateCakeValues } = useCake();
@@ -43,7 +46,6 @@ export default function SidebarDetailsTab() {
   const [isImageLoaded, setIsImageLoaded] = useState(false);
 
   useEffect(() => {
-    console.log("uf hit");
     setIsImageValid(true);
     setIsImageLoaded(false);
   }, [cake?.media]);
@@ -120,6 +122,8 @@ export default function SidebarDetailsTab() {
             onCheckedChange={(val) => updateCakeValues("isAvailable", val)}
           />
         </div>
+
+        <AllergenPicker />
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="mediaUrl">Media</Label>
@@ -247,7 +251,6 @@ function MediaListTab({
       {mediaItems.map((media, index) => (
         <div
           onClick={() => {
-            console.log("hit");
             changeMedia(media);
             setOpen(false);
           }}
@@ -291,6 +294,59 @@ function MediaListTab({
         pagination={pagination}
         setPagination={setPagination}
       />
+    </div>
+  );
+}
+
+function AllergenPicker() {
+  const { cake, updateCakeValues } = useCake();
+  const query = useQuery({ queryKey: ["admin-allergens"], queryFn: GetAllAllergens });
+  const all = query.data?.data ?? [];
+  const selected = new Set((cake.allergens ?? []).map((a) => a.id));
+
+  function toggle(id: number) {
+    const next = selected.has(id)
+      ? (cake.allergens ?? []).filter((a) => a.id !== id)
+      : [...(cake.allergens ?? []), all.find((a) => a.id === id)!];
+    updateCakeValues("allergens", next);
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <Label>Allergens</Label>
+        <Link href="/admin/allergens" className="text-xs text-muted-foreground hover:underline">
+          Manage
+        </Link>
+      </div>
+      {query.isLoading ? (
+        <Loader2 className="animate-spin h-4 w-4" />
+      ) : all.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No allergens set up yet.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Allergens">
+          {all.map((a) => {
+            const on = selected.has(a.id);
+            return (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle(a.id)}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs transition-colors",
+                  on
+                    ? "bg-rose-600 border-rose-600 text-white"
+                    : "bg-white text-gray-700 hover:bg-gray-50",
+                )}
+              >
+                {on && <Check className="inline h-3 w-3 mr-1" />}
+                {a.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
