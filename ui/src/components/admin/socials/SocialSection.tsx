@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/select";
 import { FIVE_MINUTE_CACHE } from "@/lib/const";
 import { parseSocialLink } from "@/lib/link-parse";
-import { MetaData, QueryObject, SocialMedia } from "@/types";
+import { ESortBy, QueryObject, SocialMedia } from "@/types";
+import { SectionHeader } from "@/components/global/SectionHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import Link from "next/link";
@@ -32,103 +33,53 @@ interface ISocialSection {
 export default function SocialSection() {
   const [pagination, setPagination] = useState<QueryObject>({
     pageNumber: 1,
-    totalCount: 0,
-    pageSize: 8,
-    totalPages: 0,
+    pageSize: 9,
+    sortBy: ESortBy.DSC,
+    isDeleted: false,
   });
   const query = useQuery({
     queryKey: ["admin-social", pagination],
     queryFn: () => GetAllSocialMedia({ ...pagination }),
     staleTime: FIVE_MINUTE_CACHE,
   });
-  if (query.isError) {
-    return <div className="text-red-500">Error loading cakes.</div>;
-  }
 
   const data = query.data?.data ?? [];
   const meta = query.data?.meta;
 
-
-  if (query.isLoading) {
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-        {Array.from({ length: 10 }, (_, i) => (
-          <LoadingCard key={i} />
-        ))}
-      </div>
-    );
-  }
-
-  if (data.length == 0) {
-    return <NoDataContainer />;
-  }
-
   return (
     <div>
-      <Header />
-      <HandleDataSection isLoading={query.isLoading} data={data} />
+      <SectionHeader
+        pagination={pagination}
+        setPagination={setPagination}
+        newButton={
+          <Link
+            href="/admin/socials/create"
+            className={`${buttonVariants({ variant: "default" })} px-2 my-2`}
+          >
+            <Plus />
+            New Link
+          </Link>
+        }
+      >
+        <h1 className="text-3xl font-bold text-gray-900">Social Links</h1>
+        <p className="text-gray-600 mt-2">Create and manage your links here</p>
+      </SectionHeader>
+      {query.isError ? (
+        <div className="text-red-500">Error loading links.</div>
+      ) : (
+        <HandleDataSection isLoading={query.isLoading} data={data} />
+      )}
       <div className="py-8">
         <PaginationSection
-          pagination={pagination}
+          pagination={{
+            ...pagination,
+            totalCount: meta?.totalCount ?? 0,
+            totalPages: meta?.totalPages ?? 0,
+          }}
           setPagination={setPagination}
         />
       </div>
     </div>
-  );
-}
-
-function Header() {
-  return (
-    <>
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Social Links</h1>
-        <p className="text-gray-600 mt-2">Create and manage your links here</p>
-      </div>
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <div className="flex items-center gap-4 flex-1">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input
-              placeholder="Search posts..."
-              className="pl-10 bg-white border-gray-200"
-            />
-          </div>
-
-          <Select>
-            <SelectTrigger className="w-32 bg-white border-gray-200">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="cake">Cakes</SelectItem>
-              <SelectItem value="feature">Features</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select>
-            <SelectTrigger className="w-32 bg-white border-gray-200">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <Link href={"/admin/socials/create"}>
-          <div
-            className={`${buttonVariants({
-              variant: "default",
-            })} w-full text-start justify-start px-2 my-2`}
-          >
-            <Plus />
-            New Link
-          </div>
-        </Link>
-      </div>
-    </>
   );
 }
 

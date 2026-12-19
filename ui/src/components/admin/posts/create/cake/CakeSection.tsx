@@ -33,15 +33,16 @@ import { getTypeIcon } from "@/lib/icon-parse";
 import { useQuery, UseQueryResult } from "@tanstack/react-query";
 import { FIVE_MINUTE_CACHE } from "@/lib/const";
 import { SectionHeader } from "@/components/global/SectionHeader";
+import { BoolFilter } from "@/components/global/BoolFilter";
 import { RoleWrapper } from "@/components/global/RoleWrapper";
 import { H1, P } from "@/components/font/HeaderFonts";
 
 export default function CakeSection() {
   const [pagination, setPagination] = useState<QueryObject>({
     pageNumber: 1,
-    totalCount: 0,
     pageSize: 8,
-    totalPages: 0,
+    sortBy: ESortBy.DSC,
+    isDeleted: false,
   });
 
   const query = useQuery({
@@ -56,6 +57,17 @@ export default function CakeSection() {
         pagination={pagination}
         setPagination={setPagination}
         newButton={<NewProjectButton />}
+        filters={
+          <BoolFilter
+            value={pagination.isAvailable}
+            onChange={(v) =>
+              setPagination((p) => ({ ...p, isAvailable: v, pageNumber: 1 }))
+            }
+            allLabel="All cakes"
+            trueLabel="Available"
+            falseLabel="Unavailable"
+          />
+        }
       >
         <H1>Cakes</H1>
         <P className="text-muted-foreground">

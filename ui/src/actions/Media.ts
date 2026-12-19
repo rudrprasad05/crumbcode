@@ -2,7 +2,7 @@
 
 import { axiosGlobal } from "@/lib/axios";
 import { buildMediaQueryParams } from "@/lib/params";
-import { ApiResponse, QueryObject, Media } from "@/types";
+import { ApiResponse, QueryObject, Media, MediaUsage } from "@/types";
 import axios from "axios";
 import { redirect } from "next/navigation";
 import { GetToken } from "./User";
@@ -101,4 +101,14 @@ export async function GetOne(id: string): Promise<Partial<Media>> {
     console.error("Unexpected error:", error);
     return redirect("/errors/403");
   }
+}
+
+/** Live cakes that use this media as their image. */
+export async function GetMediaUsage(
+  uuid: string,
+): Promise<ApiResponse<MediaUsage[]>> {
+  const res = await axiosGlobal.get<ApiResponse<MediaUsage[]>>(
+    `/media/usage/${uuid}`,
+  );
+  return res.data;
 }

@@ -6,7 +6,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Media } from "@/types";
 import { Ban, Edit, FileText, ImageIcon, Trash2, Video } from "lucide-react";
 import { useState } from "react";
-import { DeleteMediaDialoge } from "./delete-media-dialoge";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -103,7 +102,6 @@ export function MediaCard({ item }: MediaCardProps) {
                 Edit <Edit className="" />
               </Button>
 
-              {/* <DeleteMediaDialoge id={item.uuid} /> */}
             </div>
           )}
 

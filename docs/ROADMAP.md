@@ -20,11 +20,12 @@ Follow-up to `AUDIT_REPORT.md`. Security items were closed in `a1241ed` (Authent
 - [x] Broken public links fixed (`/menu`, `/about`, `/order`)
 
 ## Phase 3: Admin state cleanup
-- [ ] Category edit page loads the cake editor and the API has no category update endpoint
-- [ ] Remove dead code: `components/admin/posts/create/media/{columns,dataTable}.tsx`, media helpers in `actions/CakeType.ts`
-- [ ] Replace `CakeContext`, `CakeTypeContext`, `MediaContext`, `NotificationContext`, `SocialMediaContext` with TanStack Query hooks
-- [ ] Search, filter and sort on admin tables
-- [ ] Media usage check before delete; alt text on media
+- [x] Category edit works: `get-one` and `upsert` endpoints, editor loads the category, list shows cake count; delete un-assigns cakes instead of failing on the foreign key
+- [x] Remove dead code: media `columns`/`dataTable`, unused media helpers in `actions/CakeType.ts`, unused delete dialog, `CakeTypeContext`, `NotificationContext`, non-functional header search
+- [x] Server data in admin uses TanStack Query (categories, cake editor category list, media usage). `CakeContext`, `MediaContext` and `SocialMediaContext` stay: they hold unsaved editor form state, not server data
+- [x] Search, filter and sort on admin tables (cakes: availability; media: gallery; socials and categories: search). Pagination on categories and socials now uses the server page count
+- [x] Media delete shows which cakes use the image; alt text already editable
+- [x] Creating a cake or media no longer makes duplicates on a second save, and new media no longer reuses a hard-coded UUID
 
 ## Phase 4: Public site
 - [ ] Server-render home, gallery and cakes with ISR

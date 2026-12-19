@@ -1,17 +1,19 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations;
 
 namespace CrumbCodeBackend.Models.Requests
 {
     public class CakeTypeRequestObject
     {
-        public class NewCakeTypeRequest(string name, string description, string color)
+        public class NewCakeTypeRequest
         {
-            public string Name { get; set; } = name;
-            public string Description { get; set; } = description;
-            public string Color { get; set; } = color;
+            [Required, MaxLength(50)]
+            public string Name { get; set; } = string.Empty;
+
+            [MaxLength(500)]
+            public string Description { get; set; } = string.Empty;
+
+            [Required, MaxLength(30)]
+            public string Color { get; set; } = string.Empty;
         }
     }
 }

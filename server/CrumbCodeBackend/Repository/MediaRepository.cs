@@ -91,6 +91,12 @@ namespace CrumbCodeBackend.Repository
                 media = media.Where(m => m.ShowInGallery == queryObject.ShowInGallery.Value);
             }
 
+            if (!string.IsNullOrWhiteSpace(queryObject.Search))
+            {
+                var term = queryObject.Search.Trim();
+                media = media.Where(m => m.FileName.Contains(term) || m.AltText.Contains(term));
+            }
+
             media = queryObject.SortBy switch
             {
                 ESortBy.ASC => media.OrderBy(c => c.CreatedOn),

@@ -49,11 +49,11 @@ export async function RestoreCake(uuid?: string): Promise<ApiResponse<Cake>> {
 export async function SaveCake(
   cake: Partial<Cake>,
   uuid?: string,
-): Promise<Cake> {
+): Promise<ApiResponse<Cake>> {
   const dto = FromModelToNewRequestDTO(cake as Cake);
   const token = await GetToken();
 
-  const res = await axiosGlobal.post<Cake>("/cake/upsert?uuid=" + uuid, dto, {
+  const res = await axiosGlobal.post<ApiResponse<Cake>>("/cake/upsert?uuid=" + uuid, dto, {
     headers: { Authorization: `Bearer ${token}` },
   });
 

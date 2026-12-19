@@ -1,3 +1,5 @@
+"use client";
+
 import { Cake, CakeType, Media } from "@/types";
 import React, {
   createContext,
@@ -10,31 +12,28 @@ import React, {
 import hash from "object-hash";
 import { SaveCake } from "@/actions/Cake";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { GetAllCakeTypes } from "@/actions/CakeType";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FIVE_MINUTE_CACHE } from "@/lib/const";
 
+// Local placeholder shown until an image is picked. It has no id, so a new
+// cake is saved without media instead of pointing at a row that may not exist.
 const defaultMedia: Partial<Media> = {
   url: "/default-img.jpeg",
-  objectKey: "crumbcode/d6dab80c-3acd-4e6a-a750-506c7243991f.jpeg",
   altText: "default image placeholder",
   fileName: "default-img",
   contentType: "image/jpeg",
-  sizeInBytes: 2320,
-  id: 5,
-  uuid: "d6dab80c-3acd-4e6a-a750-506c7243991f",
-  createdOn: "2025-06-28T22:41:32.499486",
-  updatedOn: "2025-06-28T22:41:32.499489",
 };
 
 const defaultCakeData: Partial<Cake> = {
-  name: "Default cake name",
-  description: "Default cake desc",
+  name: "New cake",
+  description: "",
   price: 10,
   isAvailable: true,
   media: defaultMedia,
-  uuid: crypto.randomUUID(),
-  mediaId: defaultMedia.id,
-  //   cakeType: "",
-  //   allergen: [],
+  // Empty UUID makes the API create a new cake on first save.
+  uuid: "",
 };
 
 // Create context
@@ -63,20 +62,17 @@ const CakeContext = createContext<{
 // Provider
 export const CakeProvider = ({ children }: { children: ReactNode }) => {
   const [cake, setCake] = useState<Partial<Cake>>(defaultCakeData);
-  const [cakeTypes, setCakeTypes] = useState<Partial<CakeType[]> | undefined>(
-    undefined
-  );
+  // Shared with the category editor, which invalidates "cake-types" on save.
+  const { data: cakeTypes } = useQuery({
+    queryKey: ["cake-types"],
+    queryFn: async () => (await GetAllCakeTypes({ pageSize: 100 })).data ?? [],
+    staleTime: FIVE_MINUTE_CACHE,
+  });
   const [hasChanged, setHasChanged] = useState(false);
+  const queryClient = useQueryClient();
+  const router = useRouter();
   const initialHashRef = useRef<string>(null);
   const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    const getData = async () => {
-      const res = await GetAllCakeTypes();
-      setCakeTypes(res.data || []);
-    };
-    getData();
-  }, []);
 
   useEffect(() => {
     const currentHash = hash(cake);
@@ -110,11 +106,18 @@ export const CakeProvider = ({ children }: { children: ReactNode }) => {
     try {
       cake.cakeTypeId = cake.cakeType?.id;
       cake.mediaId = cake.media?.id;
-      await SaveCake(cake, cake.uuid);
+      const res = await SaveCake(cake, cake.uuid);
+      if (!res.success || !res.data) throw new Error(res.message);
       initialHashRef.current = hash(cake);
       setHasChanged(false);
+      queryClient.invalidateQueries({ queryKey: ["admin-cake"] });
 
       toast.success("Saved successfully");
+      // A new cake gets its UUID from the server. Move to its edit page so a
+      // second save updates it instead of creating a duplicate.
+      if (res.data.uuid && res.data.uuid !== cake.uuid) {
+        router.replace(`/admin/cakes/edit/${res.data.uuid}`);
+      }
     } catch (error) {
       toast.error("Error ocured. Changes not saved");
     }

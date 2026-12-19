@@ -8,6 +8,7 @@ import NoDataContainer from "@/components/global/NoDataContainer";
 import PaginationSection from "@/components/global/PaginationSection";
 import { RoleWrapper } from "@/components/global/RoleWrapper";
 import { SectionHeader } from "@/components/global/SectionHeader";
+import { BoolFilter } from "@/components/global/BoolFilter";
 import { buttonVariants } from "@/components/ui/button";
 import { FIVE_MINUTE_CACHE } from "@/lib/const";
 import { ApiResponse, ESortBy, Media, QueryObject, UserRoles } from "@/types";
@@ -22,7 +23,7 @@ export default function MediaPage() {
     pageSize: 10,
     search: "",
     sortBy: ESortBy.DSC,
-    isDeleted: false as boolean | undefined,
+    isDeleted: false,
     showInGallery: undefined,
   });
 
@@ -38,6 +39,17 @@ export default function MediaPage() {
         pagination={pagination}
         setPagination={setPagination}
         newButton={<NewProjectButton />}
+        filters={
+          <BoolFilter
+            value={pagination.showInGallery}
+            onChange={(v) =>
+              setPagination((p) => ({ ...p, showInGallery: v, pageNumber: 1 }))
+            }
+            allLabel="All media"
+            trueLabel="In gallery"
+            falseLabel="Not in gallery"
+          />
+        }
       >
         <H1>Media</H1>
         <P className="text-muted-foreground">

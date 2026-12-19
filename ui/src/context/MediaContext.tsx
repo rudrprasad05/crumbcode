@@ -1,3 +1,5 @@
+"use client";
+
 import { UploadOneFile } from "@/actions/Media";
 import { Cake, Media } from "@/types";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,20 +13,15 @@ import React, {
   useState,
 } from "react";
 import { toast } from "sonner";
-import { boolean } from "zod";
+import { useRouter } from "next/navigation";
 
+// Empty UUID makes the API create a new media row on first save.
 const defaultMedia: Partial<Media> = {
-  url: "/default-img.jpeg",
-  objectKey: "crumbcode/d6dab80c-3acd-4e6a-a750-506c7243991f.jpeg",
-  altText: "default image placeholder",
-  fileName: "default-img",
-  contentType: "image/jpeg",
-  sizeInBytes: 0,
-  id: 0,
+  url: undefined,
+  altText: "",
+  fileName: "",
   showInGallery: true,
-  uuid: "d6dab80c-3acd-4e6a-a750-506c7243991f",
-  createdOn: "2025-06-28T22:41:32.499486",
-  updatedOn: "2025-06-28T22:41:32.499489",
+  uuid: "",
 };
 
 // Create context
@@ -64,6 +61,7 @@ export const MediaProvider = ({ children }: { children: ReactNode }) => {
   const [file, setFile] = useState<File | undefined>(undefined);
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(undefined);
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   useEffect(() => {
     const currentHash = hash({
@@ -107,6 +105,12 @@ export const MediaProvider = ({ children }: { children: ReactNode }) => {
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
       setFile(file);
+      // Default the name to the file name (without extension) if none was typed.
+      setMedia((prev) =>
+        prev.fileName
+          ? prev
+          : { ...prev, fileName: file.name.replace(/\.[^.]+$/, "") },
+      );
     }
   };
 
@@ -136,17 +140,18 @@ export const MediaProvider = ({ children }: { children: ReactNode }) => {
       formData.append("file", file);
     }
 
-    toast.success("Uploaded successfully");
     const res = await UploadOneFile(formData, m.uuid);
-
-    if (res.success) {
-      toast.success("Media saved successfully");
-
-      queryClient.invalidateQueries({
-        queryKey: ["admin-media", {}],
-        exact: false,
-      });
+    if (!res.success || !res.data) {
+      throw new Error(res.message);
     }
+
+    toast.success("Media saved successfully");
+    // A new upload gets its UUID from the server. Move to its edit page so a
+    // second save updates it instead of uploading a duplicate.
+    if (res.data.uuid && res.data.uuid !== m.uuid) {
+      router.replace(`/admin/media/edit/${res.data.uuid}`);
+    }
+    queryClient.invalidateQueries({ queryKey: ["admin-media"] });
   }
 
   async function saveContext() {

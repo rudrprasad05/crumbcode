@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Amazon.S3;
+using CrumbCodeBackend.Data;
 using CrumbCodeBackend.DTO;
 using CrumbCodeBackend.Interfaces;
 using CrumbCodeBackend.Mappers;
@@ -12,6 +13,7 @@ using CrumbCodeBackend.Models.Response;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CrumbCodeBackend.Controllers
 {
@@ -21,14 +23,29 @@ namespace CrumbCodeBackend.Controllers
     {
         private readonly IMediaRepository _mediaRepository;
         private readonly IAmazonS3Service _amazonS3Service;
+        private readonly ApplicationDbContext _db;
 
         public MediaController(IMediaRepository mediaRepository,
             IAmazonS3Service amazonS3Service,
+            ApplicationDbContext db,
             IConfiguration configuration
         ) : base(configuration)
         {
             _mediaRepository = mediaRepository;
             _amazonS3Service = amazonS3Service;
+            _db = db;
+        }
+
+        /// <summary>Live cakes that use this media as their image. The admin UI warns before deleting.</summary>
+        [HttpGet("usage/{uuid}")]
+        public async Task<IActionResult> Usage([FromRoute] string uuid)
+        {
+            var cakes = await _db.Cakes
+                .Where(c => !c.IsDeleted && c.Media != null && c.Media.UUID == uuid)
+                .OrderBy(c => c.Name)
+                .Select(c => new MediaUsageDto { UUID = c.UUID, Name = c.Name })
+                .ToListAsync();
+            return Ok(ApiResponse<List<MediaUsageDto>>.Ok(cakes));
         }
 
         [HttpPost("upsert")]

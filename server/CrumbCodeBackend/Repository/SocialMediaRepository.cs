@@ -67,6 +67,16 @@ namespace CrumbCodeBackend.Repository
             var query = _context.SocialMedias.AsQueryable();
             if (queryObject.IsDeleted.HasValue)
                 query = query.Where(s => s.IsDeleted == queryObject.IsDeleted.Value);
+            if (!string.IsNullOrWhiteSpace(queryObject.Search))
+            {
+                var term = queryObject.Search.Trim();
+                query = query.Where(s => s.Name.Contains(term) || s.Url.Contains(term));
+            }
+            query = queryObject.SortBy == ESortBy.ASC
+                ? query.OrderBy(s => s.CreatedOn)
+                : query.OrderByDescending(s => s.CreatedOn);
+
+            var totalCount = await query.CountAsync();
             var skip = (queryObject.PageNumber - 1) * queryObject.PageSize;
 
             var res = await query
@@ -92,7 +102,6 @@ namespace CrumbCodeBackend.Repository
                 dtos.Add(temp);
             }
 
-            var totalCount = await _context.SocialMedias.CountAsync();
 
             return new ApiResponse<List<SocialMediaDto>>
             {

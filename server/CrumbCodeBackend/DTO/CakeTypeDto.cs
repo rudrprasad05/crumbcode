@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-
 namespace CrumbCodeBackend.DTO
 {
     public class CakeTypeDto
@@ -12,5 +7,10 @@ namespace CrumbCodeBackend.DTO
         public string Color { get; set; } = string.Empty;
         public string UUID { get; set; } = string.Empty;
         public int Id { get; set; }
+        public DateTime CreatedOn { get; set; }
+        public DateTime UpdatedOn { get; set; }
+
+        /// <summary>Number of live (not deleted) cakes in this category. Only set by list endpoints.</summary>
+        public int CakeCount { get; set; }
     }
 }

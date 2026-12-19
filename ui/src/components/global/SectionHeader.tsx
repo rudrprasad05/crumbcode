@@ -20,6 +20,8 @@ type HeaderProps = {
   pagination: QueryObject;
   setPagination: React.Dispatch<React.SetStateAction<QueryObject>>;
   showRoleFiler?: boolean;
+  /** Extra filter controls shown after the sort select. */
+  filters?: React.ReactNode;
 };
 
 export function SectionHeader({
@@ -28,6 +30,7 @@ export function SectionHeader({
   pagination,
   setPagination,
   showRoleFiler,
+  filters,
 }: HeaderProps) {
   const [search, setSearch] = useState("");
   const router = useRouter();
@@ -68,13 +71,15 @@ export function SectionHeader({
   const handleFilterReset = () => {
     router.push("?");
     setSearch("");
-    setPagination({
+    // Keep page-level base filters such as isDeleted: false.
+    setPagination((prev) => ({
+      ...prev,
       pageNumber: 1,
-      pageSize: pagination.pageSize,
       search: "",
       sortBy: ESortBy.DSC,
-      isDeleted: undefined,
-    });
+      isAvailable: undefined,
+      showInGallery: undefined,
+    }));
   };
 
   return (
@@ -114,37 +119,7 @@ export function SectionHeader({
             </SelectContent>
           </Select>
 
-          {/* Deleted filter */}
-          <Select
-            value={
-              pagination.isDeleted === undefined
-                ? "all"
-                : pagination.isDeleted
-                  ? "deleted"
-                  : "active"
-            }
-            onValueChange={(value) => {
-              setPagination({
-                ...pagination,
-                isDeleted:
-                  value === "all"
-                    ? undefined
-                    : value === "deleted"
-                      ? true
-                      : false,
-                pageNumber: 1,
-              });
-            }}
-          >
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="deleted">Deleted</SelectItem>
-            </SelectContent>
-          </Select>
+          {filters}
 
           {showRoleFiler && (
             <Select
@@ -173,8 +148,9 @@ export function SectionHeader({
             onClick={handleFilterReset}
             disabled={
               !pagination.search &&
-              !pagination.isDeleted &&
-              pagination.sortBy === ESortBy.DSC
+              pagination.isAvailable === undefined &&
+              pagination.showInGallery === undefined &&
+              (pagination.sortBy ?? ESortBy.DSC) === ESortBy.DSC
             }
           >
             <RefreshCcw />

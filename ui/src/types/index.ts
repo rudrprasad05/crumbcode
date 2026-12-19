@@ -109,6 +109,13 @@ export interface CakeType extends BaseModel {
   name: string;
   color: string;
   description: string;
+  /** Live cakes in this category. Set by list and get-one endpoints. */
+  cakeCount?: number;
+}
+
+export interface MediaUsage {
+  uuid: string;
+  name: string;
 }
 
 export interface Media extends BaseModel {
